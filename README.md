@@ -456,7 +456,7 @@ line-stack/
 - [x] Phase 1. LINE 채널 만들기
 - [x] Phase 2. 최소 봇
 - [x] Phase 3. 도구 연결
-- [ ] Phase 4. 실기기 검증 수동 실행
+- [x] Phase 4. 실기기 검증 수동 실행
 - [ ] Phase 5. `verify-hello-bot` 스킬
 - [ ] Phase 6. 저장소 만들기 (원본 포크)
 - [ ] Phase 7. LINE 층 작성
