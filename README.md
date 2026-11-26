@@ -237,9 +237,46 @@ npx skills add abgne/line-dev --skill messaging-api
 **LINE Bot MCP Server**: 패키지는 `@line/line-bot-mcp-server`, 환경 변수는 `CHANNEL_ACCESS_TOKEN`과 `DESTINATION_USER_ID`(테스트 계정의 userId, 웹훅 로그의 `source.userId`에서 확인). 토큰이 들어간 MCP 설정 파일은 커밋하지 않는다. 등록 옵션은 `claude mcp add --help`로 확인한다.
 
 **완료 기준**
-- [ ] `/pstack:poteto-help`가 동작한다.
-- [ ] "연결된 안드로이드 기기 목록을 보여주고 현재 화면을 설명해줘"에 올바르게 답한다.
-- [ ] "리치 메뉴 목록과 이번 달 메시지 쿼터를 조회해줘"에 올바르게 답한다.
+- [x] `/pstack:poteto-help`가 동작한다.
+- [x] "연결된 안드로이드 기기 목록을 보여주고 현재 화면을 설명해줘"에 올바르게 답한다.
+- [x] "리치 메뉴 목록과 이번 달 메시지 쿼터를 조회해줘"에 올바르게 답한다.
+
+**실행 기록 (2026-11-27, Windows + Git Bash)**
+
+원본 pstack(0.15.46)은 이미 설치되어 있어 `/pstack:poteto-help` 동작만 확인했다. MCP 두 개는 `/plugin` 대신 `claude mcp add`로 프로젝트(local scope)에 등록했다. 설정은 `~/.claude.json`에만 저장되고 저장소에는 들어가지 않는다.
+
+```bash
+# line-stack/ 에서 실행. Git Bash는 `/c`를 `C:/`로 바꾸므로 경로 변환을 끈다
+export MSYS_NO_PATHCONV=1
+
+# mobile-mcp (Windows에서 npx 서버는 cmd /c로 감싼다)
+claude mcp add -s local mobile-mcp -- cmd /c npx -y @mobilenext/mobile-mcp@latest
+
+# LINE Bot MCP: 토큰은 .env에서, userId는 실기기 웹훅 로그에서 읽어 넘긴다 (화면에 출력하지 않는다)
+T=$(grep '^LINE_CHANNEL_ACCESS_TOKEN=' line-stack-poc/.env | cut -d= -f2- | tr -d '\r')
+UID_=$(grep -v 'U00000000000000000000000000000000' line-stack-poc/logs/webhook.jsonl \
+  | grep -oE '"userId":"U[0-9a-f]{32}"' | head -1 | cut -d'"' -f4)
+claude mcp add -s local line-bot -e CHANNEL_ACCESS_TOKEN="$T" -e DESTINATION_USER_ID="$UID_" \
+  -- cmd /c npx -y @line/line-bot-mcp-server >/dev/null
+
+claude mcp list   # 두 서버 모두 Connected 확인
+```
+
+그 뒤 Claude Code를 재시작해야 MCP 도구가 세션에 나타난다.
+
+| 확인 | 사용한 도구 | 결과 |
+|---|---|---|
+| pstack | `/pstack:poteto-help` | 스킬과 Claude Code 대응표가 정상 로드 |
+| 기기 목록 | `mobile_list_available_devices` | `R3KYB00KQJP` Galaxy S25 (SM-S931N), Android 16, real, online |
+| 현재 화면 | `mobile_get_foreground_app`, `mobile_list_elements_on_screen` | Chrome이 전면, 화면 1080×2340. 웹 콘텐츠 내부는 요소 목록에 잡히지 않음 |
+| 리치 메뉴 | `get_rich_menu_list` | `hello-bot-ping` 1개 (2500×843, postback `action=ping`) |
+| 쿼터 | `get_message_quota` | 한도 500, 사용 0 |
+
+겪은 문제와 대응
+
+- Git Bash가 `cmd /c`의 `/c`를 `C:/`로 바꿔 `cmd C:/ npx ...`로 잘못 등록됐다. `MSYS_NO_PATHCONV=1`로 다시 등록했다.
+- 토큰에 `/`가 들어 있어 `sed`로 출력을 가리려다 실패했다. 출력은 가리지 말고 버린다(`>/dev/null`).
+- `line-bot`은 첫 실행 때 패키지를 내려받느라 `claude mcp list`의 30초 제한을 넘겼다. 다시 확인하자 Connected였다.
 
 ### Phase 4. 실기기 검증 수동 실행
 
@@ -418,7 +455,7 @@ line-stack/
 - [x] 시작 전 확인 (3번)
 - [x] Phase 1. LINE 채널 만들기
 - [x] Phase 2. 최소 봇
-- [ ] Phase 3. 도구 연결
+- [x] Phase 3. 도구 연결
 - [ ] Phase 4. 실기기 검증 수동 실행
 - [ ] Phase 5. `verify-hello-bot` 스킬
 - [ ] Phase 6. 저장소 만들기 (원본 포크)
