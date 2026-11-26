@@ -33,7 +33,7 @@ It refuses to start if a previous run is still up or port 3000 belongs to anothe
 npx tsx .claude/skills/verify-bot/scripts/doctor.ts; echo "exit=$?"
 ```
 
-Read-only. Checks profile match (OS, device id, LINE version), screen awake and unlocked, animations off, server PID owns port 3000, local and tunnel `/healthz`, webhook URL = this run's tunnel and active, default rich menu has `action=ping`, push quota.
+Read-only. Checks profile match (OS, device id, LINE version, bot display name), screen awake and unlocked, animations off, server PID owns port 3000, local and tunnel `/healthz`, webhook URL = this run's tunnel and active, default rich menu has `action=ping`, push quota.
 
 | Exit | Meaning | Do |
 |---|---|---|
@@ -51,7 +51,7 @@ Cheapest first. Stop at the first failure and report it.
 3. **Reply validation**: the reply rules only send plain text; no validate call needed unless a feature adds Flex or templates (then use the validate API, see the messaging-api skill).
 4. **Real device via mobile-mcp** (device `R3KYB00KQJP`): follow the feature file in [`features/`](features/README.md). Every feature uses the same skeleton:
    1. `npx tsx .claude/skills/verify-bot/scripts/evidence.ts start <feature-id>` → note `dir` and `since`.
-   2. **Get to the devtest chat.** First `mobile_get_foreground_app`. If it is LINE with activity `...chathistory.ChatHistoryActivity`, do not relaunch (relaunching lands on the chat list, which exposes other chats' names and messages). Otherwise `mobile_launch_app` `jp.naver.line.android`, wait ~2.5 s: it normally lands on the chat list, where devtest is the pinned first row; tap it (on this phone `540,826`, see `profile.md`). Dismiss popups by their close/OK label. Never screenshot the chat list. Confirm the chat header `id=jp.naver.line.android:id/header_title` reads `devtest`.
+   2. **Get to the bot chat** (bot name = `botName` in `profile.md`, here `devtest`). First `mobile_get_foreground_app`. If it is LINE with activity `...chathistory.ChatHistoryActivity` and the header reads the bot name, stay there. Otherwise `mobile_launch_app` `jp.naver.line.android`, wait ~2.5 s, list elements. If the chat list is shown, find the row whose text is the bot name and tap it by ref; do not assume it is pinned or first (scroll the list if it is not visible). Other chats appearing in the listing is acceptable; never screenshot the chat list. Dismiss popups by their close/OK label. Confirm the chat header `id=jp.naver.line.android:id/header_title` reads the bot name.
    3. Do the feature's user action (see feature file).
    4. Wait ~2 s, `mobile_list_elements_on_screen`, and read the **newest** bot bubble (`id=...:id/chat_ui_message_text` in the last row that has `label="devtest님의 프로필"`) **whatever its text**. Do not search for the expected text: an older correct bubble may still be on screen when the new reply is wrong. Its ISO time must be later than `since`. Retry once per second up to 10 s.
    5. `mobile_save_screenshot` to `<dir>/screen.png`.

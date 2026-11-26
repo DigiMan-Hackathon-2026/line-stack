@@ -79,9 +79,12 @@ async function checkInstance(): Promise<string | undefined> {
   return `${state.tunnelUrl}/webhook`;
 }
 
-async function checkChannel(expectedEndpoint: string | undefined): Promise<void> {
+async function checkChannel(profile: Record<string, string>, expectedEndpoint: string | undefined): Promise<void> {
   const config = loadConfig();
   const client = LineBotClient.fromChannelAccessToken({ channelAccessToken: config.channelAccessToken });
+
+  const { displayName } = await client.getBotInfo();
+  add("botName", displayName === profile.botName ? "PASS" : "REGEN", `channel bot "${displayName}", profile "${profile.botName}"`);
 
   const info = await client.getWebhookEndpoint();
   const endpointOk = expectedEndpoint === undefined || info.endpoint === expectedEndpoint;
@@ -106,7 +109,7 @@ async function main(): Promise<void> {
     add("device", "FAIL", `adb error: ${errorText(error)}`);
   }
   const endpoint = await checkInstance();
-  await checkChannel(endpoint).catch((error: unknown) => add("channel", "FAIL", errorText(error)));
+  await checkChannel(profile, endpoint).catch((error: unknown) => add("channel", "FAIL", errorText(error)));
 
   for (const row of rows) console.info(`${row.status.padEnd(5)} ${row.check.padEnd(10)} ${row.detail}`);
   const has = (s: Status) => rows.some((r) => r.status === s);
