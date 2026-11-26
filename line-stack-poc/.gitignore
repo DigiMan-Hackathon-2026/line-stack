@@ -2,3 +2,4 @@
 logs/
 artifacts/
 node_modules/
+.verify-bot/

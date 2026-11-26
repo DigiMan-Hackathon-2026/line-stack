@@ -350,6 +350,23 @@ claude mcp list   # 두 서버 모두 Connected 확인
 - 오류 주입: 응답 문구를 일부러 틀리게 바꾸면 실패로 잡고, 되돌리면 통과로 보고하는지 확인한다.
 - 이 결과물이 5.3의 비교 기준(정답)이다.
 
+**5.1 결과 (2026-11-27, 완료)**
+
+- 결과물: `line-stack-poc/.claude/skills/verify-bot/` (SKILL.md, profile.md, features/ 2개, scripts/ 6개 + 단위 테스트 15개)
+- 직접 증명: Launch 19초 → Doctor 10항목 PASS → hello 실기기 통과 → Cleanup 후 증거 보존 확인
+- 처음 보는 에이전트가 SKILL.md만 읽고 실행: **10/10 성공** (hello 5/5, ping 5/5). 평균 hello 39.8초, ping 35.6초. 첫 회 64초/57초, 2회부터 약 30초
+- 오류 주입: 응답을 `Helo from bot!`으로 바꾸자 evidence check가 실패로 잡고(exit 1), 되돌리자 통과
+- 에이전트 오판 2건 → 스킬에 반영:
+  1. LINE을 실행하면 항상 대화 목록으로 열렸다. 다른 대화가 화면 요소 목록에 노출되므로, 이미 devtest 대화방이면 재실행하지 않도록 바꿨다.
+  2. ref 기반 조작은 매 단계 화면 요소 목록(약 150줄)이 필요하다. 이 폰 전용 좌표로 한 번에 실행하는 **fast path**를 `profile.md`와 feature 파일에 추가했다. 생성 시점 특화라서 가능한 방식이다.
+- 함께 고친 것:
+  - 오류 주입 때 예전의 정상 응답 말풍선을 읽을 위험이 있어 "가장 최근 봇 말풍선을 내용과 무관하게 읽는다"를 명시
+  - Doctor 서버 항목의 PID 표기(tsx와 자식 node)를 명확하게 수정
+  - 증거 폴더 이름이 UTC 기준임을 명시
+- 이 환경에서 발견해 `profile.md`에 기록:
+  - Windows가 막 생긴 터널 주소의 "이름 없음" 응답을 캐시하는 문제. 터널 확인을 1.1.1.1로 직접 조회해 해결
+  - mobile-mcp가 연결된 동안에는 `uiautomator dump`를 쓸 수 없음
+
 **5.2 생성기 작성**
 
 - 5.1 결과물을 두 갈래로 나눈다. 하나는 어느 LINE 봇에나 해당하는 것이고(→ 생성기 본문과 `references/line-android.md`), 다른 하나는 이 PC나 이 폰에만 해당하는 것이다(→ 생성할 때 감지해서 채울 값과 `references/os-windows.md`).
