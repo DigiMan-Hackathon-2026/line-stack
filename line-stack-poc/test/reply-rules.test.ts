@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { decideReply } from "../src/reply-rules.js";
+import { messageEvent, postbackEvent } from "./fixtures.js";
+
+const NOW = new Date("2026-11-27T01:02:03.456Z");
+
+describe("decideReply", () => {
+  it("replies to hello with a timestamped greeting", () => {
+    expect(decideReply(messageEvent("hello"), NOW)).toBe(
+      "Hello from bot! 2026-11-27T01:02:03.456Z",
+    );
+  });
+
+  it("ignores case and surrounding whitespace for hello", () => {
+    expect(decideReply(messageEvent("  Hello "), NOW)).toBe(
+      "Hello from bot! 2026-11-27T01:02:03.456Z",
+    );
+  });
+
+  it("does not reply to other text", () => {
+    expect(decideReply(messageEvent("hello there"), NOW)).toBeNull();
+  });
+
+  it("replies to postback action=ping with pong", () => {
+    expect(decideReply(postbackEvent("action=ping"), NOW)).toBe(
+      "pong 2026-11-27T01:02:03.456Z",
+    );
+  });
+
+  it("accepts action=ping among other postback params", () => {
+    expect(decideReply(postbackEvent("foo=1&action=ping"), NOW)).toBe(
+      "pong 2026-11-27T01:02:03.456Z",
+    );
+  });
+
+  it("does not reply to other postbacks", () => {
+    expect(decideReply(postbackEvent("action=buy"), NOW)).toBeNull();
+  });
+
+  it("does not reply to unknown event types", () => {
+    const follow = { ...messageEvent("hello"), type: "follow" } as never;
+    expect(decideReply(follow, NOW)).toBeNull();
+  });
+});

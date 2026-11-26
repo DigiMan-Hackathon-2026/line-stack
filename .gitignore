@@ -1,0 +1,32 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.mcp.json
+.claude/settings.local.json
+**/.claude/settings.local.json
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Bot runtime output (may contain userIds, message text, screenshots)
+logs/
+artifacts/
+*.log
+
+# Third-party skills installed by `npx skills add` (tracked via skills-lock.json)
+.agents/
+**/.claude/skills/messaging-api
+
+# OS / editor / shell noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.stackdump
+.vscode/
+.idea/

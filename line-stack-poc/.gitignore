@@ -1,0 +1,4 @@
+.env
+logs/
+artifacts/
+node_modules/

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "messaging-api": {
+      "source": "abgne/line-dev",
+      "sourceType": "github",
+      "skillPath": "skills/messaging-api/SKILL.md",
+      "computedHash": "30b576a7b7a462b94dfc4740a3c505ad81b306d8b1756cee5f6102cc7fd63be3"
+    }
+  }
+}
