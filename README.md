@@ -377,6 +377,35 @@ claude mcp list   # 두 서버 모두 Connected 확인
 - 환경 점검은 읽기 전용 스크립트로 만들어 Phase 7의 `setup-line-stack`과 공유한다.
 - `os-macos.md`는 작성하되 "미검증"으로 표시한다. `devices-future.md`에는 에뮬레이터와 iOS를 추후 기능으로 적는다.
 
+**5.2 결과 (2026-11-27, 완료)**
+
+- 결과물: `.claude/skills/create-line-verification-skill/` (SKILL.md, scripts/ 3개 + lib, templates/, references/ 5개)
+- 방식: **템플릿 + render**. 생성 단계는 `check-env`(1단계, 읽기 전용) → `detect`(2단계, JSON) → 에이전트가 기기를 탐색하고 `spec.json` 작성(3단계) → `render`(4단계) → 증명(5단계)
+  - 템플릿 스크립트는 그대로 복사하고, 포트·기기 id·봇 이름·로그 경로 같은 값은 실행할 때 `profile.md`의 JSON 블록(`match`·`bot`)에서 읽는다
+  - OS별 코드는 `templates/scripts/os/{win32,darwin}/proc.ts` 중 이 OS 것 하나만 `proc.ts`로 복사한다. 생성 결과물에 분기가 남지 않는다
+  - 에이전트가 직접 쓰는 것은 기기에서 잰 값(탭 좌표, 리치 메뉴 위치)과 기능 설명뿐이다. 형식은 `references/spec-example.json`(5.1 정답을 다시 만들어 내는 spec)을 따른다
+- 5.1 정답과 달라진 점
+  - 봇 코드와 분리: `src/config.ts`, `scripts/lib/args.ts`, `set-webhook.ts`를 import하지 않는다. 대신 **봇 계약**(SDK와 tsx 사용, health 경로, JSONL 이벤트 로그의 필드, 응답에 ISO 시각 포함, `.gitignore`)을 SKILL.md에 두고, 생성기가 확인한다
+  - SDK 클라이언트는 `messagingApi.MessagingApiClient`를 쓴다. 필요한 메서드 8개가 있는지 설치된 11.4.0에서 확인했다
+  - 단위 테스트는 vitest 대신 `node:test`(`npx tsx --test`)를 쓴다. 봇에 vitest가 없어도 돈다
+  - Doctor의 리치 메뉴 점검은 `action=ping`을 박아 두지 않고 profile의 `richMenuPostbacks`와 대조한다
+- 검증 (모두 이 PC + S25에서 실행)
+  - 단위 테스트 **72/72 통과** (생성기 40 + 템플릿 32), 생성기와 생성 결과물 타입 체크 모두 0 errors
+  - `check-env`: 13개 항목 PASS(exit 0). 봇 폴더가 아닌 곳에서 돌리면 `bot`·`.env` FAIL과 고칠 방법을 보여 주고 exit 1
+  - `detect`: OS·셸·도구 경로·기기·LINE 버전·봇 이름(`devtest`)을 감지
+  - 예시 spec을 render한 결과: 타입 체크 통과, 단위 테스트 32/32. 정답과 diff하면 의도한 차이(봇 문구를 박아 둔 문장을 일반 문장으로 바꿈, profile JSON 구조)만 있고 `features/README.md`는 정답과 같다
+  - 생성된 스크립트를 실제로 실행: Launch 13초 READY → Doctor 11개 항목 PASS(exit 0) → Cleanup 후 포트 반납, 증거 보존. Evidence는 실기기 이벤트로 통과(exit 0)를, 틀린 기대값으로 실패(exit 1)를 판정했다
+  - 실기기 Drive ④는 돌리지 않았다. 처음부터 생성하고 5회 반복하는 것은 5.3에서 한다
+- 코드 리뷰(HIGH 3, MEDIUM 5)를 반영했다. 일부는 5.1 정답에도 있던 문제다
+  - run.json에 남은 PID가 다른 프로그램에 재사용됐으면 죽이지 않는다. 이미지 이름(node / cloudflared)을 확인한다. PING.EXE로 재현했고 `NOT killed`로 보고했다
+  - `render --force`는 `.claude/skills/verify-bot` 폴더에만 허용한다. 새 결과물을 옆 폴더에 다 쓴 뒤 교체한다
+  - Doctor 점검 중 오류가 나도 FAIL 행을 남긴다. `wmic`이 없는 Windows(11 24H2 이후)에서는 PowerShell `Get-CimInstance`로 대신한다
+  - netstat은 열 위치로 파싱한다. 상태 단어 `LISTENING`은 Windows 언어마다 달라서다
+  - spec 검증을 보강했다(경로의 `/`, 포트 범위, simulate 자리표시자, `toString` 같은 상속 키). 보낼 문구에 `$`가 있어도 그대로 렌더링하고, `.env`는 파서 하나로 읽는다
+  - macOS 종료는 그룹에 SIGTERM을 보내고 5초 기다린 뒤 SIGKILL을 보낸다 (미검증)
+- 정리하며 새로 확인한 제한: 템플릿의 화면 라벨(`메시지 입력`, `전송`, `님의 프로필`, `키보드 버튼`)은 **한국어 UI에서만 검증**됐다. 다른 언어는 v1에서 "아직 지원 안 함"으로 멈추도록 `devices-future.md`에 적었다 (Phase 9 공개 전에 다시 볼 것)
+- 이 Windows 환경에서 겪은 것: Git Bash heredoc 안의 `\\`가 `\`로 줄어 정규식이 깨졌다. 백슬래시가 들어간 파일은 셸 heredoc 대신 파일 쓰기 도구로 쓴다
+
 **5.3 다시 만들어 보기**
 
 - 5.1의 `verify-bot`을 치워 두고 새 세션에서 `create-line-verification-skill`을 돌려 처음부터 생성한다.
@@ -545,6 +574,7 @@ line-stack/
 6. 생성기가 처음부터 만든 `verify-bot`이 손으로 만든 정답과 같은 품질인가 (Phase 5.3)
 7. `verify-bot`을 봇 저장소에 커밋할 것인가. 머신 전용이라 팀 저장소에서는 충돌할 수 있다. `features/`만 공유하고 `SKILL.md`·`profile.md`는 각자 생성하는 방식도 후보 (Phase 5에서 결정)
 8. LINE 앱 업데이트 뒤에도 리소스 id가 유지되는가 (Phase 8 동안 관찰)
+9. 한국어가 아닌 LINE UI의 화면 라벨. v1 템플릿은 한국어 라벨만 쓴다 (Phase 9 공개 전에 결정)
 
 ---
 

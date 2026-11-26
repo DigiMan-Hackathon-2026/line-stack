@@ -1,0 +1,5 @@
+{
+  "name": "create-line-verification-skill",
+  "private": true,
+  "type": "module"
+}

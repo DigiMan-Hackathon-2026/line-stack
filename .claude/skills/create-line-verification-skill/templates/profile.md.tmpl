@@ -1,0 +1,27 @@
+# verify-bot generation profile
+
+This skill was generated for **one environment**. It is not portable. If Doctor reports `REGEN` (exit 20), the environment no longer matches this file: regenerate the skill with `create-line-verification-skill` instead of editing it.
+
+Generated: {{generatedAt}} (by `create-line-verification-skill`)
+
+## Machine-read fields
+
+The scripts read this block: `match` is compared with the current environment by Doctor, `bot` tells the scripts how to run and observe the bot.
+
+```json
+{{profileJson}}
+```
+
+## Recorded environment
+
+| Item | Value |
+|---|---|
+{{envRows}}
+
+## Fixed tap points on this phone (fast path)
+
+Valid only for the device and LINE version above, and only once the bot chat is open (the chat row is always found by name, never by coordinates). Measured during generation.
+
+| Target | Tap |
+|---|---|
+{{tapRows}}
