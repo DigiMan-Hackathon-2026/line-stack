@@ -459,6 +459,18 @@ claude mcp list   # 두 서버 모두 Connected 확인
 - `line-stack-poc/CLAUDE.md`에 추가: "봇 응답 로직을 수정하면 완료 보고 전에 verify-bot을 실행한다."
 - `/pstack:poteto-mode`로 "봇에 `help` 명령 추가해줘"를 시켜 Feature 플레이북의 검증 단계에서 `verify-bot`이 쓰이는지 본다.
 
+**5.5 결과 (2026-11-27, 일부 완료)**
+
+- `line-stack-poc/CLAUDE.md`를 새로 만들어 규칙을 넣었다: 봇 응답 로직을 수정하면 완료 보고 전에 verify-bot을 실행하고, 새 기능은 `features/`에 파일을 더하고, REGEN이면 재생성한다 (`d76a835`)
+- 새 에이전트에게 "/pstack:poteto-mode 봇에 `help` 명령 추가해줘"만 주고 verify-bot은 언급하지 않았다
+  - **poteto-mode는 시작되지 않았다.** `disable-model-invocation: true`라서 에이전트는 Skill 도구로 시작할 수 없고, 사람이 `/pstack:poteto-mode`를 직접 입력해야 한다. 그래서 Feature 플레이북을 거친 검증은 **미확인**이다
+  - 대신 에이전트는 CLAUDE.md 규칙만 보고 스스로 verify-bot 전체를 돌렸다: TDD(테스트 4개 RED → GREEN), Launch → Doctor 11 PASS → Drive ①(34/34) ② ④ → Cleanup. 실기기 화면의 `help` 응답(4줄)이 로그 `reply`와 정확히 같았고 `check` exit 0. `features/help.md`도 직접 추가했다
+  - 사용자 결정에 따라 증거만 남기고 봇 코드는 되돌렸다 (Phase 7에서 같은 요청으로 비교하기 위해)
+- 드러난 것 (Phase 7에서 다룰 것)
+  - 시각이 없는 응답(`help` 목록)은 "ISO 시각이 `since`보다 나중"이라는 구분 규칙을 쓸 수 없다. 봇 계약을 "모든 응답에 시각 포함"으로 강제할지, 템플릿이 "새 사용자 말풍선 바로 아래의 봇 말풍선"으로도 판정하게 할지 정해야 한다
+  - 생성된 verify-bot이 `/pstack:maintain-verification-skill`을 슬래시 명령으로 안내하는데, 에이전트는 이것을 실행할 수 없다. 그 스킬의 `SKILL.md`를 읽고 따르라고 안내해야 한다
+- 남은 확인: 사람이 `/pstack:poteto-mode 봇에 help 명령 추가해줘`를 입력해서 Feature 플레이북 5단계(맞는 표면에서 검증)에서 verify-bot이 쓰이는지 본다
+
 **완료 기준**
 - 생성기가 처음부터 만든 `verify-bot`이 5회 중 4회 이상 성공하고, 오류 주입을 잡아낸다. 그보다 낮으면 5.2로 돌아간다.
 - 5.4의 다섯 가지 상태에서 기대 동작이 나온다.
