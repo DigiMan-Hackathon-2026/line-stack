@@ -1,0 +1,44 @@
+name: macOS 첫 실행
+description: Mac에서 README의 "처음 한 번" 단계를 끝까지 돌려 본 결과. macOS 분기의 "미검증" 표시를 떼는 근거가 됩니다
+title: "[macos] 첫 실행 결과: "
+labels: ["macos"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        macOS용 코드는 Windows에서만 점검했습니다. 아래 항목을 확인해 주시면, 실패한 곳을 고친 뒤 미검증 표시를 뗍니다. 실패해도 그 자체가 가장 쓸모 있는 결과입니다.
+        비밀값과 전체 userId는 올리지 마세요.
+  - type: input
+    id: env
+    attributes:
+      label: 환경
+      description: macOS 버전, 칩(Apple Silicon / Intel), 셸, Node 버전, 폰 모델, LINE 버전, line-stack 커밋
+      placeholder: "macOS 15.2, M3, zsh, node v22.12.0, Galaxy S25, LINE 26.19.0, ea8aac5"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 확인 항목 (통과한 것만 체크)
+      options:
+        - label: "setup-line-stack: check-env가 os 행에 `darwin`을 보이고 나머지 행이 PASS (exit 0)"
+        - label: "check-env의 adb, cloudflared 경로가 Homebrew 경로(`/opt/homebrew/bin` 또는 `/usr/local/bin`)로 잡힘"
+        - label: "MCP 등록: `cmd /c` 없이 `claude mcp add -s local mobile-mcp -- npx -y @mobilenext/mobile-mcp@latest`로 Connected"
+        - label: "create-line-verification-skill이 verify-bot을 생성 (`profile.md`의 OS가 macOS)"
+        - label: "Launch가 `READY`를 출력"
+        - label: "Doctor의 `server` 행이 PASS (tsx와 그 자식 node의 부모 관계 확인)"
+        - label: "Doctor의 `tunnel` 행이 PASS"
+        - label: "hello 실기기 증명 통과 (`screen.png` + `log-entry.json`, 화면 = 로그 reply)"
+        - label: "Cleanup 뒤 `lsof -nP -iTCP:3000 -sTCP:LISTEN`에 아무것도 없음 (포트 반납)"
+        - label: "Cleanup 뒤 `pgrep -fl cloudflared`에 이번 실행의 cloudflared가 없음"
+  - type: textarea
+    id: failures
+    attributes:
+      label: 실패한 항목의 출력
+      description: 체크하지 못한 항목마다 명령과 출력 (Doctor 표는 그대로 붙여도 됩니다)
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: 그 밖에 다르게 동작한 것
+      description: Windows 기준 안내와 달랐던 점, 권한 팝업(USB 디버깅, 네트워크) 등

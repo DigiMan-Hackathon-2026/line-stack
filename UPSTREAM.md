@@ -43,7 +43,8 @@ Left unchanged on purpose (upstream text that is wrong for line-stack; the line-
 | `pstack/skills/principle-line-*/` | 9 LINE principles in the upstream principle format (Phase 7) |
 | `pstack/skills/setup-line-stack/` | first-run checks and MCP setup, then `setup-pstack` (Phase 7) |
 | `examples/hello-bot/` | sample bot used to prove the workflow |
-| `LICENSE`, `NOTICE.md`, `UPSTREAM.md`, `README.md` | line-stack docs |
+| `LICENSE`, `NOTICE.md`, `UPSTREAM.md`, `README.md`, `CHANGELOG.md`, `docs/PLAN.md` | line-stack docs |
+| `.github/ISSUE_TEMPLATE/` | team feedback forms (agent failure, setup problem, macOS first run) |
 
 ## Checked on Windows (Phase 6, 2026-11-27)
 

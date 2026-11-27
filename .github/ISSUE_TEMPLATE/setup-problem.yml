@@ -1,0 +1,46 @@
+name: 설치·환경 문제
+description: 설치, setup-line-stack 점검, 폰 연결, MCP 연결, verify-bot 생성에서 막혔을 때
+title: "[setup] "
+labels: ["setup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `.env` 내용, 토큰, `claude mcp get` 출력은 **올리지 마세요**. check-env 표는 비밀값을 출력하지 않으니 그대로 붙여도 됩니다.
+  - type: dropdown
+    id: step
+    attributes:
+      label: README의 어느 단계인가요
+      options:
+        - 도구 설치
+        - 플러그인 설치
+        - 1. 폰 설정
+        - 2. LINE 채널 만들기
+        - 3. hello-bot 꺼내기 (npm ci, setup-richmenu)
+        - 4. setup-line-stack / MCP 연결
+        - 5. create-line-verification-skill
+        - 6. 기능 하나 시켜 보기
+        - 업데이트 (git pull 후)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 한 일과 나온 결과
+      description: 입력한 명령과 오류 메시지
+    validations:
+      required: true
+  - type: textarea
+    id: checkenv
+    attributes:
+      label: check-env 결과 (있으면)
+      description: "봇 폴더에서 `npx tsx ~/line-stack/pstack/skills/create-line-verification-skill/scripts/check-env.ts` 실행 결과"
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: 환경
+      description: OS, 폰 모델, Node 버전, line-stack 커밋
+      placeholder: "macOS 15.2, Galaxy S25, node v22.12.0, ea8aac5"
+    validations:
+      required: true
