@@ -526,6 +526,30 @@ line-stack/
 
 **완료 기준**: line-stack 플러그인만 설치한 상태에서 `/line-stack:poteto-mode`가 원본처럼 동작하고, `/line-stack:create-line-verification-skill`로 다시 만든 `verify-bot`이 통과한다.
 
+**Phase 6 결과 (2026-11-27, verify-bot 재생성만 남음)**
+
+새 저장소를 따로 만들지 않고 이 저장소를 변환했다(계획과 PoC 이력 유지). GitHub 원격은 Phase 9에 만든다. 이후 PoC 경로는 `examples/hello-bot/`이다.
+
+| 순서 | 결과 |
+|---|---|
+| 1. `upstream` 브랜치 | `cursor/plugins@b7b93c3`(pstack 0.15.48)의 `pstack/`과 생성 스크립트. 내용과 실행 비트까지 원본과 같음을 `git ls-tree`로 확인. Windows 커밋에서 실행 비트 5개가 빠져 두 번째 커밋으로 복구했다 |
+| 2. `main` 수정 | `plugin.json` 이름, 대응표의 `pstack:` 접두사 3곳, 루트 `.claude-plugin/marketplace.json`. 설치 안내 문구가 있는 원본 문서 3개는 일부러 고치지 않았다 (`UPSTREAM.md`) |
+| 3. harness 생성 | 원본 생성 스크립트가 **Windows에서 실패**했다(`path.relative`의 백슬래시 경로, 실행 비트 없음). 경로를 슬래시로 맞추고 Windows에서만 실행 비트를 git index로 다루게 고쳤다(원본 PR 후보). 생성물은 원본 저장소의 생성물과 이름 두 곳만 다르다. `.gitattributes`로 작업 폴더를 LF로 고정했다 |
+| 4. 문서 | `LICENSE`(MIT, pstack 고지 유지), `NOTICE.md`, `UPSTREAM.md`(원본 커밋, 고친 원본 파일과 이유, 동기화 명령, 동일성 확인 명령) |
+| 5. PoC 이동 | 봇 → `examples/hello-bot/`, 생성기 → `pstack/skills/create-line-verification-skill/` (스킬 60개). 이 세션이 감시하던 링크 때문에 `node_modules`와 `.agents`는 옮기지 못해, `.agents`는 복사하고 링크를 다시 만들었고 `node_modules`는 `npm ci`로 새로 설치했다. 봇 테스트 33/33, 생성기 테스트 76/76, `check-env` 전 항목 PASS |
+| 6. 플러그인 | `claude plugin` CLI로 로컬 marketplace 추가, `line-stack@line-stack` 설치(user, 저장소의 `harness/pstack/claude-code`를 직접 읽음), 원본 `pstack@cursor-plugins`는 **disable**(삭제 안 함). 새 프로세스(`claude -p`)로 확인: `/line-stack:poteto-help` 동작, `/line-stack:poteto-mode`가 line-stack 트리의 Feature 플레이북을 읽음, 서브에이전트 `line-stack:poteto-agent` 생성 성공, `/line-stack:setup-pstack`이 시작되고 대응표대로 `~/.claude/rules/`를 대상으로 잡음(드라이런, 파일은 그대로), `pstack:` 스킬은 남아 있지 않음 |
+
+이 단계에서 확인할 것 (6장 1·2번)
+- 플러그인 이름을 바꾼 뒤 명령, 서브에이전트, `setup-pstack`: 동작함 (위 6번)
+- 생성 스크립트가 모노레포 밖에서 도는가: Windows 수정 후 동작
+- 원본 `.sh` 스크립트가 Windows에서 도는가: bash 스크립트 2개는 동작. `statechart`는 Node 22.18 이상이 필요해 이 PC(22.12)에서는 실행이 거부됐고, `watch-pr`는 Bun이 없어 돌려 보지 못했다
+
+남은 것 (새 세션에서)
+1. Claude Code를 다시 시작한다 (line-stack 플러그인 로드). 폰을 연결하고 잠금을 푼다
+2. `/line-stack:create-line-verification-skill 대상은 examples/hello-bot/이야. 이미 있는 verify-bot은 옆으로 옮기고 처음부터 다시 만들어 증명까지 해줘`를 입력한다
+3. 통과하면 Phase 6을 완료로 표시한다
+4. 옛 `line-stack-poc/` 폴더(git이 무시하는 `node_modules`, `.agents`만 남음)를 지운다
+
 ### Phase 7. LINE 층 작성
 
 **`line-mode`**: poteto-mode를 먼저 읽고 그 위에 LINE 플레이북과 LINE 원칙 인덱스를 얹는 모드 스킬. 원본 파일은 건드리지 않는다.
@@ -633,7 +657,7 @@ line-stack/
 - [x] Phase 3. 도구 연결
 - [x] Phase 4. 실기기 검증 수동 실행
 - [x] Phase 5. `create-line-verification-skill` → `verify-bot` (5.4의 에뮬레이터·iOS 상태만 미확인)
-- [ ] Phase 6. 저장소 만들기 (원본 포크)
+- [ ] Phase 6. 저장소 만들기 (원본 포크) — verify-bot 재생성만 남음
 - [ ] Phase 7. LINE 층 작성
 - [ ] Phase 8. 직접 써 보며 다듬기
 - [ ] Phase 9. 공개
