@@ -16,8 +16,9 @@ import { renderSkill, validateSpec, type Spec, type Templates } from "./lib/rend
 
 const GEN = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATES = join(GEN, "templates");
-const SHARED_SCRIPTS = ["common.ts", "launch.ts", "doctor.ts", "evidence.ts", "cleanup.ts", "richmenu-tap.ts", "lib.ts", "lib.test.ts"];
-const OS_SCRIPTS = ["proc.ts", "proc.test.ts"];
+const SHARED_SCRIPTS = ["common.ts", "launch.ts", "doctor.ts", "evidence.ts", "cleanup.ts", "richmenu-tap.ts", "lib.ts", "lib.unit.ts"];
+// `*.unit.ts`, not `*.test.ts`: node:test files must not be collected by the bot's own vitest/jest.
+const OS_SCRIPTS = ["proc.ts", "proc.unit.ts"];
 
 function readTemplates(): Templates {
   const read = (path: string) => readFileSync(join(TEMPLATES, path), "utf8");

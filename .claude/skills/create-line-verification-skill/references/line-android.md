@@ -23,7 +23,7 @@ Text messages are listed as text, so a verdict needs no screenshot reading. All 
 
 ## Getting to the bot chat
 
-- `mobile_launch_app` `jp.naver.line.android` usually reopens the **chat list**, not the last chat. Wait ~2.5 s, then list elements.
+- `mobile_launch_app` `jp.naver.line.android` reopens either the **chat list** (5.1 runs) or the last open chat (2 of 2 in the 5.3 run). Wait ~2.5 s, list elements, and handle both.
 - Find the row whose text is the bot's display name (from `/v2/bot/info`) and tap it by ref. Never assume the chat is pinned or first, and never tap the row by coordinates. Scroll if it is not visible.
 - Other chats in the listing are acceptable. Never screenshot the chat list; screenshots are only taken inside the bot chat.
 - If the foreground is already the bot chat (activity + header), do not relaunch.
@@ -48,11 +48,11 @@ Tap the message box → `mobile_type_keys` with `submit: false` → tap `전송`
   The generated `richmenu-tap.ts` and the renderer use the same function (`richMenuTapPoint`).
 - A postback's `displayText` appears as the user's own bubble but the webhook gets a `postback` event, not a `message`. Do not mistake that bubble for typed text.
 - A new default menu can take up to a minute to show and needs the chat reopened.
-- On the S25 the chat reopened with the `Menu` bar and the menu expanded in 12 of 12 runs. Record what you observe as a profile note; recipes still check the state before tapping.
+- On the S25 the chat reopened with the `Menu` bar and the menu expanded in 12 of 12 runs in 5.1, but opened in keyboard mode in the 5.3 run. Never assume the mode; recipes check it before tapping. Record what you observe as a profile note.
 
 ## Measuring fast-path coordinates (step 3)
 
-Fast paths replace per-step listings with one `mobile_batch_commands`. Measure on this phone, once the bot chat is open:
+Fast paths replace per-step listings with one `mobile_batch_commands`. Measure on this phone, once the bot chat is open. The chat may open in either mode: if it shows the message box, tap `chat_ui_oa_show_bottombar_icon` (`키보드 버튼`) to get to rich menu mode first, and expand the menu if it is closed.
 
 | Point | Measure |
 |---|---|
@@ -61,7 +61,7 @@ Fast paths replace per-step listings with one `mobile_batch_commands`. Measure o
 | `send` | center of `chat_ui_send_button_image` while the keyboard is open and the box has text |
 | `richMenu.view` | `at`/`size` of `oa_richmenu_imageview` with the menu expanded and the keyboard closed |
 
-Center = `at + size/2`. Then do one full fast-path run by hand to confirm each tap lands. A fast path is only trusted after one ref-based run in the same session, and any surprise in its final listing sends the agent back to ref-based steps.
+Center = `at + size/2`. The taps are confirmed in step 5, when the proof run and the first fast-path run use them. A fast path is only trusted after one ref-based run in the same session, and any surprise in its final listing sends the agent back to ref-based steps.
 
 ## Tool limits
 

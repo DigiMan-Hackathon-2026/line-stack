@@ -1,12 +1,22 @@
 /**
- * Cleanup: kill only the server and tunnel recorded in .verify-bot/run.json. Never kills by name.
- * Evidence in artifacts/ is kept.
+ * Cleanup: stop only the server and tunnel recorded in .verify-bot/run.json, and only if each PID still
+ * belongs to the program this skill started. Never kills by name. Evidence in artifacts/ is kept.
  *
  *   npx tsx .claude/skills/verify-bot/scripts/cleanup.ts
  */
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { BOT_ROOT, PORT, clearState, errorText, isAlive, killTree, listeningPid, readState, sleep } from "./common.js";
+import { BOT_ROOT, PORT, clearState, errorText, listeningPid, readState, sleep, stopOwned } from "./common.js";
+
+async function waitForFreePort(timeoutMs: number): Promise<number | undefined> {
+  const deadline = Date.now() + timeoutMs;
+  let owner = listeningPid(PORT);
+  while (owner !== undefined && Date.now() < deadline) {
+    await sleep(500);
+    owner = listeningPid(PORT);
+  }
+  return owner;
+}
 
 async function main(): Promise<void> {
   const state = readState();
@@ -15,13 +25,10 @@ async function main(): Promise<void> {
     return;
   }
 
-  for (const [name, pid] of [["server", state.serverPid], ["tunnel", state.tunnelPid]] as const) {
-    killTree(pid);
-    console.info(`${name} PID ${pid}: ${isAlive(pid) ? "STILL ALIVE" : "stopped"}`);
-  }
-  await sleep(1000);
+  console.info(`server PID ${state.serverPid}: ${stopOwned(state.serverPid, "server")}`);
+  console.info(`tunnel PID ${state.tunnelPid}: ${stopOwned(state.tunnelPid, "tunnel")}`);
 
-  const owner = listeningPid(PORT);
+  const owner = await waitForFreePort(5000);
   if (owner !== undefined) throw new Error(`port ${PORT} still used by PID ${owner}; inspect it before killing`);
   clearState();
 

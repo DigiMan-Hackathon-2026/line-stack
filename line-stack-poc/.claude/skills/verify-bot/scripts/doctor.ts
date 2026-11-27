@@ -6,58 +6,65 @@
  * Exit codes: 0 ready, 1 fix something (see FAIL rows), 10 a human must act (unlock/connect phone),
  * 20 environment differs from profile.md -> rerun create-line-verification-skill (do not patch this skill).
  */
-import { LineBotClient } from "@line/bot-sdk";
-import { loadConfig } from "../../../../src/config.js";
 import {
-  PORT, adb, errorText, httpsStatusViaPublicDns, isAlive, listeningPid, parentPid, readProfile, readState,
+  PORT, PROFILE, adb, errorText, httpsStatusViaPublicDns, isOwned, lineClient, listeningPid, parentPid, readState, sleep,
 } from "./common.js";
-import { compareProfile } from "./lib.js";
+import { compareProfile, missingPostbacks } from "./lib.js";
 
 type Status = "PASS" | "WARN" | "FAIL" | "HUMAN" | "REGEN";
 interface Row { check: string; status: Status; detail: string }
 
 const rows: Row[] = [];
 const add = (check: string, status: Status, detail: string) => rows.push({ check, status, detail });
+const { match, bot } = PROFILE;
+const LINE_PACKAGE = "jp.naver.line.android";
 
 function deviceStates(): Map<string, string> {
   const lines = adb("devices").split("\n").slice(1).filter((l) => l.trim());
   return new Map(lines.map((l) => l.trim().split(/\s+/) as [string, string]));
 }
 
-function checkDevice(profile: Record<string, string>): boolean {
+/** Returns false when the profile device is not usable right now. */
+function checkConnection(): boolean {
   const devices = deviceStates();
-  const state = devices.get(profile.deviceId!);
+  const state = devices.get(match.deviceId);
   if (state === "device") {
-    add("device", "PASS", `${profile.deviceId} connected`);
-  } else if (state) {
-    add("device", "HUMAN", `${profile.deviceId} is "${state}" (accept USB debugging on the phone)`);
-    return false;
-  } else if ([...devices.values()].includes("device")) {
-    add("device", "REGEN", `profile device ${profile.deviceId} absent, another device connected`);
-    return false;
-  } else {
-    add("device", "HUMAN", `no device connected (connect ${profile.deviceModel} by USB)`);
-    return false;
+    add("device", "PASS", `${match.deviceId} connected`);
+    return true;
   }
+  if (state) add("device", "HUMAN", `${match.deviceId} is "${state}" (accept USB debugging on the phone)`);
+  else if ([...devices.values()].includes("device")) add("device", "REGEN", `profile device ${match.deviceId} absent, another device connected`);
+  else add("device", "HUMAN", `no device connected (connect ${match.deviceModel} by USB)`);
+  return false;
+}
 
-  const lineVersion = adb("-s", profile.deviceId!, "shell", "dumpsys", "package", "jp.naver.line.android")
-    .match(/versionName=(\S+)/)?.[1] ?? "(not installed)";
+function checkDevice(): void {
+  if (!checkConnection()) return;
+  const shell = (...args: string[]) => adb("-s", match.deviceId, "shell", ...args);
+
+  const lineVersion = shell("dumpsys", "package", LINE_PACKAGE).match(/versionName=(\S+)/)?.[1] ?? "(not installed)";
   const mismatches = compareProfile(
-    { platform: profile.platform!, deviceId: profile.deviceId!, lineVersion: profile.lineVersion! },
-    { platform: process.platform, deviceId: profile.deviceId!, lineVersion },
+    { platform: match.platform, deviceId: match.deviceId, lineVersion: match.lineVersion },
+    { platform: process.platform, deviceId: match.deviceId, lineVersion },
   );
   add("profile", mismatches.length ? "REGEN" : "PASS", mismatches.join("; ") || "matches profile.md");
 
-  const window = adb("-s", profile.deviceId!, "shell", "dumpsys", "window");
-  const power = adb("-s", profile.deviceId!, "shell", "dumpsys", "power");
-  const locked = /isKeyguardShowing=true/.test(window);
-  const asleep = /mWakefulness=Asleep/.test(power);
+  const locked = /isKeyguardShowing=true/.test(shell("dumpsys", "window"));
+  const asleep = /mWakefulness=Asleep/.test(shell("dumpsys", "power"));
   add("screen", locked || asleep ? "HUMAN" : "PASS", locked ? "phone is locked: unlock it" : asleep ? "screen is off: turn it on" : "awake and unlocked");
 
   const scales = ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"]
-    .map((key) => adb("-s", profile.deviceId!, "shell", "settings", "get", "global", key).trim());
+    .map((key) => shell("settings", "get", "global", key).trim());
   add("animations", scales.every((s) => s === "0" || s === "0.0") ? "PASS" : "WARN", scales.join(","));
-  return true;
+}
+
+/** A just-created quick tunnel can drop one request (seen right after Launch), so try up to 3 times. */
+async function tunnelStatus(url: string): Promise<number> {
+  for (let attempt = 1; ; attempt++) {
+    const status = await httpsStatusViaPublicDns(url).catch(() => 0);
+    if (status === 200 || attempt === 3) return status;
+    await sleep(3000);
+  }
 }
 
 async function checkInstance(): Promise<string | undefined> {
@@ -69,32 +76,39 @@ async function checkInstance(): Promise<string | undefined> {
   const owner = listeningPid(PORT);
   const ownedByUs = owner !== undefined && (owner === state.serverPid || parentPid(owner) === state.serverPid);
   const ownerNote = owner === undefined ? "nobody listens" : owner === state.serverPid ? "same PID" : `child node PID ${owner}`;
-  add("server", isAlive(state.serverPid) && ownedByUs ? "PASS" : "FAIL",
+  add("server", isOwned(state.serverPid, "server") && ownedByUs ? "PASS" : "FAIL",
     `tsx PID ${state.serverPid}, port ${PORT} listener: ${ownedByUs ? ownerNote : `PID ${owner ?? "none"} is NOT ours`}`);
 
-  const local = await fetch(`http://localhost:${PORT}/healthz`).then((r) => r.status).catch(() => 0);
+  const local = await fetch(`http://localhost:${PORT}${bot.healthPath}`).then((r) => r.status).catch(() => 0);
   add("healthz", local === 200 ? "PASS" : "FAIL", `local ${local}`);
-  const remote = await httpsStatusViaPublicDns(`${state.tunnelUrl}/healthz`).catch(() => 0);
-  add("tunnel", isAlive(state.tunnelPid) && remote === 200 ? "PASS" : "FAIL", `PID ${state.tunnelPid}, ${state.tunnelUrl} -> ${remote}`);
-  return `${state.tunnelUrl}/webhook`;
+  const remote = await tunnelStatus(`${state.tunnelUrl}${bot.healthPath}`);
+  add("tunnel", isOwned(state.tunnelPid, "tunnel") && remote === 200 ? "PASS" : "FAIL", `PID ${state.tunnelPid}, ${state.tunnelUrl} -> ${remote}`);
+  return `${state.tunnelUrl}${bot.webhookPath}`;
 }
 
-async function checkChannel(profile: Record<string, string>, expectedEndpoint: string | undefined): Promise<void> {
-  const config = loadConfig();
-  const client = LineBotClient.fromChannelAccessToken({ channelAccessToken: config.channelAccessToken });
+async function checkRichMenu(client: ReturnType<typeof lineClient>): Promise<void> {
+  if (bot.richMenuPostbacks.length === 0) return;
+  const { richMenuId } = await client.getDefaultRichMenuId().catch(() => ({ richMenuId: "" }));
+  if (!richMenuId) {
+    add("richmenu", "FAIL", "no default rich menu (run the bot's rich menu setup)");
+    return;
+  }
+  const menu = await client.getRichMenu(richMenuId);
+  const missing = missingPostbacks(menu.areas, bot.richMenuPostbacks);
+  add("richmenu", missing.length ? "FAIL" : "PASS", `default ${menu.name} (${richMenuId})${missing.length ? ` lacks ${missing.join(", ")}` : ""}`);
+}
 
+async function checkChannel(expectedEndpoint: string | undefined): Promise<void> {
+  const client = lineClient();
   const { displayName } = await client.getBotInfo();
-  add("botName", displayName === profile.botName ? "PASS" : "REGEN", `channel bot "${displayName}", profile "${profile.botName}"`);
+  add("botName", displayName === match.botName ? "PASS" : "REGEN", `channel bot "${displayName}", profile "${match.botName}"`);
 
   const info = await client.getWebhookEndpoint();
   const endpointOk = expectedEndpoint === undefined || info.endpoint === expectedEndpoint;
   add("webhook", info.active && endpointOk ? "PASS" : info.active ? "FAIL" : "HUMAN",
     `${info.endpoint} active=${info.active}${info.active ? "" : ' (turn on "Use webhook" in the console)'}`);
 
-  const { richMenuId } = await client.getDefaultRichMenuId();
-  const menu = await client.getRichMenu(richMenuId);
-  const hasPing = menu.areas.some((a) => a.action?.type === "postback" && "data" in a.action && a.action.data === "action=ping");
-  add("richmenu", hasPing ? "PASS" : "FAIL", `default ${menu.name} (${richMenuId}) ping=${hasPing}`);
+  await checkRichMenu(client);
 
   const quota = await client.getMessageQuota();
   const used = await client.getMessageQuotaConsumption();
@@ -102,14 +116,16 @@ async function checkChannel(profile: Record<string, string>, expectedEndpoint: s
 }
 
 async function main(): Promise<void> {
-  const profile = readProfile();
   try {
-    checkDevice(profile);
+    checkDevice();
   } catch (error) {
     add("device", "FAIL", `adb error: ${errorText(error)}`);
   }
-  const endpoint = await checkInstance();
-  await checkChannel(profile, endpoint).catch((error: unknown) => add("channel", "FAIL", errorText(error)));
+  const endpoint = await checkInstance().catch((error: unknown) => {
+    add("instance", "FAIL", `check failed: ${errorText(error)}`);
+    return undefined;
+  });
+  await checkChannel(endpoint).catch((error: unknown) => add("channel", "FAIL", errorText(error)));
 
   for (const row of rows) console.info(`${row.status.padEnd(5)} ${row.check.padEnd(10)} ${row.detail}`);
   const has = (s: Status) => rows.some((r) => r.status === s);

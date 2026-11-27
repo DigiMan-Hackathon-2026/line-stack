@@ -2,8 +2,20 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   exitCodeFor, installHint, isEmulator, isSafeRenderTarget, nodeVersionOk, parseAdbDevices, parseEnv, parseEnvKeys,
-  parseVersionName, parseWmSize,
+  parseVersionName, parseWmSize, tildeHome,
 } from "./env-lib.js";
+
+describe("tildeHome", () => {
+  it("hides the user's home directory in recorded paths", () => {
+    assert.equal(tildeHome("C:\\Users\\alice\\AppData\\adb.exe", "C:\\Users\\alice"), "~\\AppData\\adb.exe");
+    assert.equal(tildeHome("/Users/alice/bin/adb", "/Users/alice"), "~/bin/adb");
+    assert.equal(tildeHome("C:\\Program Files\\x.exe", "C:\\Users\\alice"), "C:\\Program Files\\x.exe");
+  });
+
+  it("matches the home dir case-insensitively on Windows paths", () => {
+    assert.equal(tildeHome("c:\\users\\Alice\\adb.exe", "C:\\Users\\alice"), "~\\adb.exe");
+  });
+});
 
 describe("isSafeRenderTarget", () => {
   it("allows only <root>/.claude/skills/verify-bot", () => {

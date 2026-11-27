@@ -33,7 +33,7 @@ It refuses to start if a previous run is still up or port {{port}} belongs to an
 npx tsx .claude/skills/verify-bot/scripts/doctor.ts; echo "exit=$?"
 ```
 
-Read-only. Checks profile match (OS, device id, LINE version, bot display name), screen awake and unlocked, animations off, server PID owns port {{port}}, local and tunnel `{{healthPath}}`, webhook URL = this run's tunnel and active, {{doctorRichMenu}}push quota.
+Read-only. Checks profile match (OS, device id, LINE version, bot display name), screen awake and unlocked, animations off, server PID owns port {{port}}, local and tunnel `{{healthPath}}` (the tunnel is tried up to 3 times, since a just-created quick tunnel can drop one request), webhook URL = this run's tunnel and active, {{doctorRichMenu}}push quota.
 
 | Exit | Meaning | Do |
 |---|---|---|
@@ -58,7 +58,7 @@ Cheapest first. Stop at the first failure and report it.
    6. `evidence.ts check ...` (feature file gives the exact flags). It prints the bot's `reply`.
    7. **Pass only if** the screen bubble text == `reply` from the log (character for character, including the timestamp) and `check` exits 0.
 
-Group known tap/type sequences with `mobile_batch_commands` to save round-trips. Each feature file has a **fast path**: one batch using this phone's fixed coordinates (from `profile.md`) and a single listing at the end. Use it after one ref-based run has passed in the session; if the final listing shows anything unexpected (header not {{botName}}, no new user bubble, menu bounds differ), redo that feature with the ref-based steps.
+Group known tap/type sequences with `mobile_batch_commands` to save round-trips. Each feature file has a **fast path**: one batch using this phone's fixed coordinates (from `profile.md`) and a single listing at the end. Use it for a feature only after that same feature passed once ref-based in your current agent session (an earlier Launch in the same session counts); if the final listing shows anything unexpected (header not {{botName}}, no new user bubble, menu bounds differ), redo that feature with the ref-based steps.
 
 ## Evidence
 
@@ -89,6 +89,6 @@ All in `scripts/`, run with `npx tsx` from the bot root:
 | `evidence.ts check --dir D --since ISO --type message --text T --expect RE` | find and judge the log entry (postback: `--type postback --data D`) |
 | `richmenu-tap.ts --view x,y,w,h --data D` | tap point for a rich menu button (the menu is one ImageView) |
 | `cleanup.ts` | Cleanup (above) |
-| `lib.ts`, `proc.ts` + `*.test.ts` | pure logic; `npx tsx --test .claude/skills/verify-bot/scripts/*.test.ts` |
+| `lib.ts`, `proc.ts` + `*.unit.ts` | pure logic; `npx tsx --test .claude/skills/verify-bot/scripts/*.unit.ts` (named so the bot's own test runner does not collect them) |
 
 Maintain the map with `/pstack:maintain-verification-skill` when features change. Regenerate with `create-line-verification-skill` when the environment changes.

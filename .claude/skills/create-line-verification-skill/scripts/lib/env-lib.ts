@@ -61,6 +61,13 @@ export function parseEnvKeys(text: string): Set<string> {
   return new Set([...parseEnv(text)].filter(([, v]) => v !== "").map(([k]) => k));
 }
 
+/** Replaces the user's home dir with `~` so recorded tool paths do not carry the user name. */
+export function tildeHome(path: string, home: string): string {
+  const windows = /^[A-Za-z]:\\/.test(home);
+  const starts = windows ? path.toLowerCase().startsWith(home.toLowerCase()) : path.startsWith(home);
+  return starts && home.length > 1 ? `~${path.slice(home.length)}` : path;
+}
+
 /** render --force may only replace a `.claude/skills/verify-bot` dir, never a bot root or anything else. */
 export function isSafeRenderTarget(path: string): boolean {
   return /[\\/]\.claude[\\/]skills[\\/]verify-bot[\\/]?$/.test(path);

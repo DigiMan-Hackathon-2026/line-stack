@@ -65,23 +65,24 @@ mkdir -p .verify-bot
 npx tsx "$GEN/scripts/detect.ts" --device <serial> > .verify-bot/detected.json
 ```
 
-`detected.json` holds OS, shell, node/adb/cloudflared versions and paths, timezone, the phone (id, model, Android, screen, LINE version), the bot display name from `/v2/bot/info`, and guesses from `package.json`/`.env`. Every field in `guesses` must be confirmed by reading the bot's code (original step 1): server entry, port, health and webhook paths, the event log path and its fields, reply rules. Fill `device.label` with the phone's marketing name (Samsung leaves it as the model number).
+`detected.json` holds OS, shell, node/adb/cloudflared versions and paths, timezone, the phone (id, model, Android, screen, LINE version), the bot display name from `/v2/bot/info`, and guesses from `package.json`/`.env` (server entry, port, label). Confirm every field in `guesses` by reading the bot's code (original step 1). `detected.json` has no health path, webhook path, event log path or log fields: find those in the code too (routes, the logger, `.env` overrides such as a log path variable) and check the log fields against the bot contract. Fill `device.label` with the phone's marketing name (Samsung leaves it as the model number).
 
-Pick features from the reply rules (original step 3: the top 3–5 user-facing ones). Each becomes a `text` feature (the user types something) or a `richmenu-postback` feature (the user taps a rich menu area). Write each feature's `expect` as a regex anchored at the start that includes the ISO time, e.g. `^pong \d{4}-\d{2}-\d{2}T`.
+Map every user-facing feature from the reply rules, up to 5 (original step 3). A bot with fewer is fine: map what exists, never invent features. Each becomes a `text` feature (the user types something) or a `richmenu-postback` feature (the user taps a rich menu area). Write each feature's `expect` as a regex anchored at the start that includes the ISO time, e.g. `^pong \d{4}-\d{2}-\d{2}T`, and give a real reply as `sampleReply` (from a log line, or built from the code). `render` rejects an `expect` that does not match its sample.
 
 ## 3. Explore the device
 
-Follow [`references/line-android.md`](references/line-android.md). The user unlocks the phone for this step.
+Follow [`references/line-android.md`](references/line-android.md). The user unlocks the phone for this step. This step only looks and measures: do not start the bot, set the webhook, send a message or tap the rich menu. Replies are proven in step 5 with the generated Launch; if they fail there, fix the bot or the spec and render again.
 
 1. Open the bot chat by its display name (never by position) and confirm the header.
 2. Confirm the resource ids and Korean labels in the table there. Different labels (another UI language) → stop, `아직 지원 안 함`.
-3. Send one message from a `text` feature and read the newest bot bubble; tap one rich menu area if there is a `richmenu-postback` feature. Both replies must appear and match the log. If they do not, the bot or channel is broken: report it and stop (a skill generated on a broken base teaches wrong steps).
-4. Measure the fast-path points and the rich menu ImageView (`line-android.md` → Measuring) and get the default rich menu's size and area bounds (`get_rich_menu_list`).
-5. Note anything this phone or channel does that a later agent must know (chat feature banner, the state the chat opens in). These become `notes`.
+3. Measure the fast-path points and the rich menu ImageView (`line-android.md` → Measuring) and get the default rich menu's size and area bounds (`get_rich_menu_list`). To measure `send`, type text into the box without sending, then clear it.
+4. Note anything this phone or channel does that a later agent must know (chat feature banner, the state the chat opens in). These become `notes`.
+
+Leftover files from earlier runs (`.verify-bot/*.log`, old `artifacts/` dirs) are not yours to clean: leave them. Evidence is never deleted.
 
 ## 4. Generate
 
-Write `.verify-bot/spec.json` (gitignored). The shape is [`references/spec-example.json`](references/spec-example.json), the spec that reproduces the Phase 5.1 reference skill. Take `env`, `device` and `bot.botName` from `detected.json` as they are, and fill the rest from steps 2–3. `bot.simulate` is `null` when the bot has no fake-webhook script; `richMenu` is `null` when no feature uses one; `tapPoints` may be `null` only without `text` features.
+Write `.verify-bot/spec.json` (gitignored) with your file-writing tool, not through a shell command (`echo`, `node -e`, heredocs): shells on Windows drop the backslashes in regexes and paths. The shape is [`references/spec-example.json`](references/spec-example.json), the spec that reproduces the Phase 5.1 reference skill. Take `env`, `device` and `bot.botName` from `detected.json` as they are, and fill the rest from steps 2–3. `bot.simulate` is `null` when the bot has no fake-webhook script; `richMenu` is `null` when no feature uses one; `tapPoints` may be `null` only without `text` features.
 
 ```bash
 npx tsx "$GEN/scripts/render.ts" --spec .verify-bot/spec.json
@@ -93,7 +94,7 @@ Then, in the bot repo:
 
 - If `tsconfig.json` has an `include` list, add `.claude/skills/verify-bot/scripts` so the scripts are type-checked with the bot.
 - Make sure `.gitignore` covers `.verify-bot/` and `artifacts/`.
-- Run `npm run -s typecheck` (or `npx tsc --noEmit`) and `npx tsx --test .claude/skills/verify-bot/scripts/*.test.ts`. Both must pass.
+- Run every command in `bot.checks` exactly as the generated Drive ① will (e.g. `npm run -s typecheck && npm test`), then `npx tsx --test .claude/skills/verify-bot/scripts/*.unit.ts`. All must pass. The generated tests are named `*.unit.ts` so the bot's vitest/jest does not collect them; if the bot's runner still does, fix its config rather than weakening `bot.checks`.
 
 Read the generated `SKILL.md` and feature files once as the next agent would. If something is wrong, fix the spec or this generator's templates and render again; do not edit the output.
 
@@ -110,7 +111,7 @@ Report: the profile summary (OS, phone, LINE version, bot name), the features ma
 | `scripts/check-env.ts` | step 1, read-only check (shared with `setup-line-stack`) |
 | `scripts/detect.ts` | step 2, detection to JSON |
 | `scripts/render.ts` | step 4, spec + templates → `verify-bot` |
-| `scripts/lib/` | pure logic + `*.test.ts` (`npx tsx --test "$GEN"/scripts/lib/*.test.ts "$GEN"/templates/scripts/*.test.ts "$GEN"/templates/scripts/os/*/*.test.ts`, from a bot root that has `tsx`) |
+| `scripts/lib/` | pure logic + `*.test.ts` (`npx tsx --test "$GEN"/scripts/lib/*.test.ts "$GEN"/templates/scripts/*.unit.ts "$GEN"/templates/scripts/os/*/*.unit.ts`, from a bot root that has `tsx`) |
 | `templates/` | the `verify-bot` skeleton, generalized from the Phase 5.1 reference |
 | `references/line-android.md` | LINE app on Android: ids, navigation, rich menu math, traps (verified) |
 | `references/os-windows.md` | Windows + Git Bash (verified) |

@@ -8,7 +8,12 @@ import { OS_TEXT, type Platform } from "./os-text.js";
 type Point = [number, number];
 type Rect = [number, number, number, number];
 
-interface FeatureBase { id: string; title: string; summary: string; behavior: string; subFeatures: string[]; expect: string; gotchas: string[] }
+interface FeatureBase {
+  id: string; title: string; summary: string; behavior: string; subFeatures: string[]; expect: string;
+  /** A real reply the bot sends (from its code or log); `expect` must match it. */
+  sampleReply: string;
+  gotchas: string[];
+}
 export interface TextFeature extends FeatureBase { kind: "text"; send: string }
 export interface RichMenuFeature extends FeatureBase { kind: "richmenu-postback"; data: string; displayText: string | null }
 export type Feature = TextFeature | RichMenuFeature;
@@ -73,7 +78,7 @@ function checkFields(obj: unknown, fields: [string, FieldType][], prefix = ""): 
 function checkFeature(f: unknown, i: number, menuData: Set<string>): string[] {
   const p = `features[${i}].`;
   const common: [string, FieldType][] = [["id", "string"], ["title", "string"], ["summary", "string"], ["behavior", "string"],
-    ["subFeatures", "string[]"], ["expect", "string"], ["gotchas", "string[]"]];
+    ["subFeatures", "string[]"], ["expect", "string"], ["sampleReply", "string"], ["gotchas", "string[]"]];
   const kind = get(f, "kind");
   const extra: [string, FieldType][] = kind === "text" ? [["send", "string"]] : kind === "richmenu-postback" ? [["data", "string"]] : [];
   const errors = checkFields(f, [...common, ...extra], p);
@@ -81,7 +86,11 @@ function checkFeature(f: unknown, i: number, menuData: Set<string>): string[] {
   const id = get(f, "id");
   if (typeof id === "string" && !/^[a-z0-9][a-z0-9-]*$/.test(id)) errors.push(`${p}id must be lowercase letters, digits, dashes`);
   const expect = get(f, "expect");
+  const sample = get(f, "sampleReply");
   if (typeof expect === "string" && (expect.includes("'") || !isRegExp(expect))) errors.push(`${p}expect must be a valid regex without '`);
+  else if (typeof expect === "string" && typeof sample === "string" && !new RegExp(expect).test(sample)) {
+    errors.push(`${p}expect ${expect} does not match its sampleReply "${sample}" (backslashes lost in a shell?)`);
+  }
   const data = get(f, "data");
   if (kind === "richmenu-postback" && typeof data === "string" && !menuData.has(data)) {
     errors.push(`${p}data ${data} is not an area of richMenu`);

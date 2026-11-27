@@ -7,7 +7,7 @@
  * 20 environment differs from profile.md -> rerun create-line-verification-skill (do not patch this skill).
  */
 import {
-  PORT, PROFILE, adb, errorText, httpsStatusViaPublicDns, isOwned, lineClient, listeningPid, parentPid, readState,
+  PORT, PROFILE, adb, errorText, httpsStatusViaPublicDns, isOwned, lineClient, listeningPid, parentPid, readState, sleep,
 } from "./common.js";
 import { compareProfile, missingPostbacks } from "./lib.js";
 
@@ -58,6 +58,15 @@ function checkDevice(): void {
   add("animations", scales.every((s) => s === "0" || s === "0.0") ? "PASS" : "WARN", scales.join(","));
 }
 
+/** A just-created quick tunnel can drop one request (seen right after Launch), so try up to 3 times. */
+async function tunnelStatus(url: string): Promise<number> {
+  for (let attempt = 1; ; attempt++) {
+    const status = await httpsStatusViaPublicDns(url).catch(() => 0);
+    if (status === 200 || attempt === 3) return status;
+    await sleep(3000);
+  }
+}
+
 async function checkInstance(): Promise<string | undefined> {
   const state = readState();
   if (!state) {
@@ -72,7 +81,7 @@ async function checkInstance(): Promise<string | undefined> {
 
   const local = await fetch(`http://localhost:${PORT}${bot.healthPath}`).then((r) => r.status).catch(() => 0);
   add("healthz", local === 200 ? "PASS" : "FAIL", `local ${local}`);
-  const remote = await httpsStatusViaPublicDns(`${state.tunnelUrl}${bot.healthPath}`).catch(() => 0);
+  const remote = await tunnelStatus(`${state.tunnelUrl}${bot.healthPath}`);
   add("tunnel", isOwned(state.tunnelPid, "tunnel") && remote === 200 ? "PASS" : "FAIL", `PID ${state.tunnelPid}, ${state.tunnelUrl} -> ${remote}`);
   return `${state.tunnelUrl}${bot.webhookPath}`;
 }

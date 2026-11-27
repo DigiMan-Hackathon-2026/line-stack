@@ -2,15 +2,12 @@
  * Computes where to tap a rich menu button. The LINE app exposes the whole rich menu as one ImageView
  * (id jp.naver.line.android:id/oa_richmenu_imageview), so buttons must be tapped by coordinates.
  *
- *   npx tsx .claude/skills/verify-bot/scripts/richmenu-tap.ts --view 0,1679,1080,364 --data action=ping
+ *   npx tsx .claude/skills/verify-bot/scripts/richmenu-tap.ts --view x,y,w,h --data <postback data>
  *
  * --view is the ImageView's at=x,y size=WxH from mobile_list_elements_on_screen. Prints {"x","y"}.
  */
-import { LineBotClient } from "@line/bot-sdk";
-import { loadConfig } from "../../../../src/config.js";
-import { parseArgs } from "../../../../scripts/lib/args.js";
-import { errorText } from "./common.js";
-import { richMenuTapPoint } from "./lib.js";
+import { errorText, lineClient } from "./common.js";
+import { parseArgs, richMenuTapPoint } from "./lib.js";
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
@@ -20,7 +17,7 @@ async function main(): Promise<void> {
   }
   const [x, y, width, height] = view as [number, number, number, number];
 
-  const client = LineBotClient.fromChannelAccessToken({ channelAccessToken: loadConfig().channelAccessToken });
+  const client = lineClient();
   const { richMenuId } = await client.getDefaultRichMenuId();
   const menu = await client.getRichMenu(richMenuId);
   const area = menu.areas.find((a) => a.action?.type === "postback" && "data" in a.action && a.action.data === args.data);

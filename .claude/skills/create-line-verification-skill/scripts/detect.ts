@@ -7,9 +7,9 @@
  * `guesses` lists fields read from package.json/.env that the agent must confirm by reading the bot's code.
  */
 import { basename, resolve } from "node:path";
-import { release, version } from "node:os";
+import { homedir, release, version } from "node:os";
 import { parseArgs } from "../templates/scripts/lib.js";
-import { parseVersionName, parseWmSize } from "./lib/env-lib.js";
+import { parseVersionName, parseWmSize, tildeHome } from "./lib/env-lib.js";
 import { adbShell, lineGet, readEnvValue, readPackageJson, run, whichTool } from "./lib/probe.js";
 
 function osLabel(): string {
@@ -29,7 +29,8 @@ function shellLabel(): string {
 
 function toolLabel(tool: string, args: string[], pattern: RegExp): string {
   const ver = run(tool, args)?.match(pattern)?.[1] ?? "?";
-  return `${ver} (${whichTool(tool) ?? "not on PATH"})`;
+  const path = whichTool(tool);
+  return `${ver} (${path ? tildeHome(path, homedir()) : "not on PATH"})`;
 }
 
 function timezoneLabel(): string {

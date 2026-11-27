@@ -1,23 +1,28 @@
 /**
- * Shared I/O for verify-bot scripts. Generated for: Windows 10 + Git Bash (see ../profile.md).
- * Process handling uses Windows tools (netstat, wmic, taskkill) on purpose: this skill is environment-specific.
+ * Shared I/O for verify-bot scripts. Every environment value comes from ../profile.md (generation-time
+ * specialization); OS-specific process control lives in ./proc.ts, generated for this OS only.
  */
+import { messagingApi } from "@line/bot-sdk";
 import { execFileSync } from "node:child_process";
 import { Resolver } from "node:dns/promises";
 import { get } from "node:https";
 import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseListeningPid } from "./lib.js";
+import { isOwnedImage, parseProfile, type Profile } from "./lib.js";
+import { imageName, killTree } from "./proc.js";
+
+export { listeningPid, parentPid } from "./proc.js";
 
 export const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const BOT_ROOT = resolve(SKILL_DIR, "../../..");
 export const STATE_DIR = join(BOT_ROOT, ".verify-bot");
 export const STATE_FILE = join(STATE_DIR, "run.json");
 export const TSX_CLI = join(BOT_ROOT, "node_modules/tsx/dist/cli.mjs");
-export const PORT = 3000;
+export const PROFILE: Profile = parseProfile(readFileSync(join(SKILL_DIR, "profile.md"), "utf8"));
+export const PORT = PROFILE.bot.port;
 
-// The bot's config loader and log path are relative to the bot root.
+// The bot's .env and log path are relative to the bot root.
 process.chdir(BOT_ROOT);
 
 export interface RunState {
@@ -49,39 +54,40 @@ export function isAlive(pid: number): boolean {
   }
 }
 
-export function listeningPid(port: number): number | undefined {
-  return parseListeningPid(execFileSync("netstat", ["-ano"], { encoding: "utf8" }), port);
+export type Role = "server" | "tunnel";
+
+/** Alive AND still the program this skill started (a stale run.json PID may have been reused). */
+export function isOwned(pid: number, role: Role): boolean {
+  return isAlive(pid) && isOwnedImage(imageName(pid), role);
 }
 
-export function parentPid(pid: number): number | undefined {
-  const out = execFileSync("wmic", ["process", "where", `ProcessId=${pid}`, "get", "ParentProcessId", "/value"], {
-    encoding: "utf8",
-  });
-  const value = out.match(/ParentProcessId=(\d+)/)?.[1];
-  return value ? Number(value) : undefined;
-}
-
-/** Kills a process and its children. Only ever called with PIDs this skill started. */
-export function killTree(pid: number): void {
-  if (!isAlive(pid)) return;
-  execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+/** Stops a PID this skill started. Never throws; returns what happened for the log. */
+export function stopOwned(pid: number, role: Role): string {
+  if (!isAlive(pid)) return "not running";
+  if (!isOwned(pid, role)) return `PID reused by ${imageName(pid) ?? "another process"}; NOT killed`;
+  try {
+    killTree(pid);
+    return "stopped";
+  } catch (error) {
+    return `kill failed: ${errorText(error)}`;
+  }
 }
 
 export function adb(...args: string[]): string {
   return execFileSync("adb", args, { encoding: "utf8" }).replace(/\r/g, "");
 }
 
-/** Generation-time profile: the fenced json block in ../profile.md. */
-export function readProfile(): Record<string, string> {
-  const md = readFileSync(join(SKILL_DIR, "profile.md"), "utf8");
-  const json = md.match(/```json\n([\s\S]*?)\n```/)?.[1];
-  if (!json) throw new Error("profile.md has no ```json block");
-  return JSON.parse(json) as Record<string, string>;
+/** Messaging API client with the token from the bot's .env. The token is never printed. */
+export function lineClient(): messagingApi.MessagingApiClient {
+  if (existsSync(".env")) process.loadEnvFile(".env");
+  const channelAccessToken = process.env[PROFILE.bot.tokenEnv]?.trim();
+  if (!channelAccessToken) throw new Error(`${PROFILE.bot.tokenEnv} is not set in .env`);
+  return new messagingApi.MessagingApiClient({ channelAccessToken });
 }
 
 /**
  * GET status of an https URL, resolving the host via 1.1.1.1 instead of the OS resolver.
- * Windows caches the NXDOMAIN of a just-created trycloudflare host, so dns.lookup/fetch keep failing.
+ * The OS resolver can cache the NXDOMAIN of a just-created trycloudflare host for minutes.
  */
 export async function httpsStatusViaPublicDns(url: string, timeoutMs = 5000): Promise<number> {
   const resolver = new Resolver({ timeout: timeoutMs, tries: 1 });

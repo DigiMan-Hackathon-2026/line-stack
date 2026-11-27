@@ -78,6 +78,13 @@ describe("validateSpec", () => {
     assert.throws(() => validateSpec(spec), /\{text\}/);
   });
 
+  it("rejects an expect that does not match its sample reply (e.g. lost backslashes)", () => {
+    const spec = example();
+    const features = spec.features as Record<string, unknown>[];
+    features[0] = { ...features[0], expect: "^Hello from bot! d{4}-d{2}-d{2}T" };
+    assert.throws(() => validateSpec(spec), /features\[0\]\.expect.*sampleReply/);
+  });
+
   it("rejects feature ids that are not file-safe", () => {
     const spec = example();
     const features = spec.features as Record<string, unknown>[];
@@ -116,6 +123,11 @@ describe("renderSkill", () => {
     assert.match(files["SKILL.md"]!, /device `R3KYB00KQJP`/);
     assert.match(files["SKILL.md"]!, /`taskkill \/T \/F`/);
     assert.match(files["SKILL.md"]!, /npm run -s simulate -- --text hello/);
+  });
+
+  it("points at test files the bot's own test runner does not collect", () => {
+    assert.match(files["SKILL.md"]!, /npx tsx --test \.claude\/skills\/verify-bot\/scripts\/\*\.unit\.ts/);
+    assert.doesNotMatch(files["SKILL.md"]!, /\.test\.ts/);
   });
 
   it("writes a profile whose json block the scripts can parse", () => {
