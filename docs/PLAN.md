@@ -644,6 +644,7 @@ verify-bot 재생성 (새 세션, line-stack 플러그인만 켠 상태)
 - 설치는 **clone한 폴더를 로컬 마켓플레이스로 추가**하는 방식이다. 이 PC에서 확인한 결과, 폴더형 마켓플레이스는 설치 기록상 캐시 폴더(`0.15.48`)를 가리키지만 실제 세션은 저장소의 `harness/`를 바로 읽는다(헤드리스 세션이 읽은 `line-mode` 경로로 확인). 그래서 `git pull`하고 재시작하면 업데이트된다. GitHub 주소로 추가하면 버전별 캐시라서 버전을 올리지 않은 수정이 안 퍼질 수 있다
 - 팀원은 hello-bot을 저장소 밖 자기 폴더로 꺼내 쓴다(`git archive`). 저장소 안에서 verify-bot을 다시 만들면 커밋된 파일과 달라져 `git pull`이 충돌하기 때문이다. 꺼낸 폴더에서 `npm ci`, 테스트 37/37, check-env가 `.env` 없음을 고칠 방법과 함께 알려 주는 것까지 확인했다
 - 업로드 전 검사: 토큰 형태 문자열 0, `.env` 커밋 이력 0. 이력의 userId 2개는 제3자 레퍼런스의 예시 값이다. 이미지 13개는 원본 pstack 것이다. 기기 시리얼(`R3KYB00KQJP`)은 profile과 문서 14개 파일에 남아 있다(private 저장소라 유지하고, public 전환 때 다시 본다)
+- 업로드: `github.com/DigiMan-Hackathon-2026/line-stack` (private, org 기본 권한 read, 멤버 5명), `main`·`upstream` 브랜치와 태그 `v0.1.0`, 이슈 라벨 3개. GitHub에서 새로 clone해 README 순서대로 따라 하면 하네스 `--check` 통과, LINE 스킬 12개 포함, hello-bot 테스트 37/37, check-env는 비어 있는 `.env` 값만 FAIL로 알려 준다
 - macOS 정적 점검: `node`/`cloudflared` 이름을 `.exe` 없이 인식, 프로세스 그룹 종료와 `lsof`/`ps` 파싱은 단위 테스트가 있음, Windows 전용 명령 없음. 실기기에서만 알 수 있는 것(Cleanup 뒤 포트 반납, Doctor의 부모 프로세스 확인, Homebrew 경로)은 이슈 템플릿 체크리스트로 받는다
 
 ---
