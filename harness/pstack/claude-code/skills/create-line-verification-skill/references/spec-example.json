@@ -1,0 +1,86 @@
+{
+  "generatedAt": "2026-11-27",
+  "env": {
+    "platform": "win32",
+    "os": "Windows 10 (10.0.19045)",
+    "shell": "Git Bash 5.2.15 (MINGW64)",
+    "node": "v22.12.0",
+    "adb": "1.0.41 (C:\\Users\\me\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Google.PlatformTools_...\\platform-tools\\adb.exe)",
+    "cloudflared": "2026.11.2 (C:\\Program Files (x86)\\cloudflared\\cloudflared.exe)",
+    "timezone": "Asia/Seoul, UTC+9"
+  },
+  "device": {
+    "id": "R3KYB00KQJP",
+    "model": "SM-S931N",
+    "label": "Galaxy S25",
+    "android": "16",
+    "screen": "1080x2340",
+    "lineVersion": "26.19.0"
+  },
+  "bot": {
+    "label": "hello-bot",
+    "dir": "hello-bot",
+    "botName": "devtest",
+    "serverEntry": "src/server.ts",
+    "port": 3000,
+    "healthPath": "/healthz",
+    "webhookPath": "/webhook",
+    "logPath": "logs/webhook.jsonl",
+    "tokenEnv": "LINE_CHANNEL_ACCESS_TOKEN",
+    "checks": ["npm run -s typecheck", "npm test"],
+    "simulate": {
+      "text": "npm run -s simulate -- --text {text}",
+      "postback": "npm run -s simulate -- --postback {data}",
+      "note": "Expect `-> 200` and a log line. The reply error `Invalid reply token` is expected here (fake token)."
+    },
+    "validate": "the reply rules only send plain text; no validate call needed unless a feature adds Flex or templates (then use the validate API, see the messaging-api skill)."
+  },
+  "tapPoints": {
+    "keyboardToggle": [76, 2119],
+    "messageBox": [529, 1237],
+    "send": [1002, 1237]
+  },
+  "richMenu": {
+    "name": "hello-bot-ping",
+    "size": [2500, 843],
+    "view": [0, 1679, 1080, 364],
+    "areas": [{ "data": "action=ping", "bounds": [0, 0, 2500, 843] }]
+  },
+  "notes": [
+    { "item": "Channel", "value": "bot display name `devtest` (from `/v2/bot/info` `displayName`; the user's own name for the test bot, not a fixed value). Not assumed to be pinned in the chat list. Chat feature on (\"담당자가 응답합니다.\" in the chat header); webhook replies still work" },
+    { "item": "Chat start state", "value": "Reopening the devtest chat showed the `Menu` bar with the rich menu expanded (12 of 12 runs in the 5.1 test)" }
+  ],
+  "features": [
+    {
+      "id": "hello",
+      "kind": "text",
+      "title": "hello reply",
+      "summary": "typing `hello` gets a timestamped greeting.",
+      "behavior": "When a user sends `hello` in the devtest chat, the bot replies `Hello from bot! <ISO time>`. Matching ignores case and surrounding spaces; any other text gets no reply.",
+      "subFeatures": [
+        "`hello-reply` replies with the greeting and the time the event was received.",
+        "`hello-ignore` sends nothing for other text."
+      ],
+      "send": "hello",
+      "expect": "^Hello from bot! \\d{4}-\\d{2}-\\d{2}T",
+      "sampleReply": "Hello from bot! 2026-11-26T22:04:57.737Z",
+      "gotchas": []
+    },
+    {
+      "id": "richmenu-ping",
+      "kind": "richmenu-postback",
+      "title": "rich menu ping",
+      "summary": "tapping the PING rich menu gets a timestamped `pong`.",
+      "behavior": "The devtest chat shows a green rich menu labeled PING (chat bar text `Menu`). Tapping it sends postback `action=ping`, shows the user's own bubble `ping` (displayText), and the bot replies `pong <ISO time>`.",
+      "subFeatures": [
+        "`ping-postback` tapping the menu sends postback `action=ping` (no text event).",
+        "`ping-reply` the bot replies `pong <ISO>`."
+      ],
+      "data": "action=ping",
+      "displayText": "ping",
+      "expect": "^pong \\d{4}-\\d{2}-\\d{2}T",
+      "sampleReply": "pong 2026-11-26T22:05:54.667Z",
+      "gotchas": []
+    }
+  ]
+}

@@ -5,10 +5,11 @@ description: "Generate verify-bot, a project-local skill that proves a LINE bot'
 
 # Create a LINE verification skill (`verify-bot`)
 
+In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Claude Code.
+
 This is the LINE version of pstack's `create-verification-skill`. **Read that skill first and follow it**; this file only fills its steps with LINE knowledge. It is not copied here so upstream changes reach you.
 
-- Original: `../create-verification-skill/SKILL.md` once line-stack is the installed plugin (Phase 6). Before that, the installed pstack copy: `~/.claude/plugins/cache/cursor-plugins/pstack/<version>/skills/create-verification-skill/SKILL.md` (pick the highest version; `ls` it).
-- In Claude Code, also read the pstack Claude Code adapter (`docs/harness/claude-code.md` next to `skills/`) once per session.
+- Original: [`../create-verification-skill/SKILL.md`](../create-verification-skill/SKILL.md), next to this skill in the line-stack plugin.
 - Wherever the original says `.cursor/skills/verify-<app>/`, use `.claude/skills/verify-bot/` in the bot repo.
 
 **Generation-time specialization (the core rule).** `verify-bot` contains the commands for the environment it was generated in and nothing else: no OS or device branches. When the environment changes, Doctor exits 20 and this generator runs again. Nobody patches `verify-bot` by hand.

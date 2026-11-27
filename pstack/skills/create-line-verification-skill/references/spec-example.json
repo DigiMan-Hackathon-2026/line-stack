@@ -19,7 +19,7 @@
   },
   "bot": {
     "label": "hello-bot",
-    "dir": "line-stack-poc",
+    "dir": "hello-bot",
     "botName": "devtest",
     "serverEntry": "src/server.ts",
     "port": 3000,
