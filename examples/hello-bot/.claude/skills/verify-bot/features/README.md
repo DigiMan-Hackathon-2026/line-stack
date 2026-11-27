@@ -32,3 +32,4 @@ Each feature file has an H1, one paragraph of user-visible behavior, then exactl
 - [hello reply](./hello.md): typing `hello` gets a timestamped greeting.
 - [help reply](./help.md): typing `help` gets the one-line command list (no time in it).
 - [rich menu ping](./richmenu-ping.md): tapping the rich menu gets a timestamped `pong`.
+- [menu quick reply](./menu.md): typing `menu` shows `hello` / `help` / `ping` quick reply buttons; each tap gets that command's reply.
