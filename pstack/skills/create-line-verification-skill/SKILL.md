@@ -34,7 +34,7 @@ The generated scripts drive the bot through a fixed contract instead of importin
 | Webhook route (e.g. `POST /webhook`) that verifies the signature and answers 200 at once | LINE's webhook test must pass |
 | `.env` in the bot root with the channel secret and access token | scripts load the token from it (`process.loadEnvFile`) |
 | A JSON-lines event log with one line per event: `receivedAt` (ISO), `type`, `text` (message) or `postbackData` (postback), `reply` (text sent), `error` (send failure), `skipped` (e.g. duplicate) | Evidence matches the screen against the log |
-| Replies that carry the event time (ISO) | tells this run's reply from older ones on screen |
+| Replies to actions that show no user bubble (a postback without displayText) carry the event time (ISO) | with nothing of this run on screen to find the reply under, only the time tells it from older ones. Text messages and postbacks with displayText need no time: their reply is the bot bubble under this run's user bubble |
 | `.gitignore` covering `.env`, `logs/`, `artifacts/`, `.verify-bot/` | evidence and run state may contain userIds |
 
 Optional: a signed fake-webhook script (Drive ②), `typecheck`/`test` scripts (Drive ①).
@@ -66,7 +66,7 @@ npx tsx "$GEN/scripts/detect.ts" --device <serial> > .verify-bot/detected.json
 
 `detected.json` holds OS, shell, node/adb/cloudflared versions and paths, timezone, the phone (id, model, Android, screen, LINE version), the bot display name from `/v2/bot/info`, and guesses from `package.json`/`.env` (server entry, port, label). Confirm every field in `guesses` by reading the bot's code (original step 1). `detected.json` has no health path, webhook path, event log path or log fields: find those in the code too (routes, the logger, `.env` overrides such as a log path variable) and check the log fields against the bot contract. Fill `device.label` with the phone's marketing name (Samsung leaves it as the model number).
 
-Map every user-facing feature from the reply rules, up to 5 (original step 3). A bot with fewer is fine: map what exists, never invent features. Each becomes a `text` feature (the user types something) or a `richmenu-postback` feature (the user taps a rich menu area). Write each feature's `expect` as a regex anchored at the start that includes the ISO time, e.g. `^pong \d{4}-\d{2}-\d{2}T`, and give a real reply as `sampleReply` (from a log line, or built from the code). `render` rejects an `expect` that does not match its sample.
+Map every user-facing feature from the reply rules, up to 5 (original step 3). A bot with fewer is fine: map what exists, never invent features. Each becomes a `text` feature (the user types something) or a `richmenu-postback` feature (the user taps a rich menu area). Write each feature's `expect` as a regex anchored at the start, e.g. `^Commands: `, and give a real reply as `sampleReply` (from a log line, or built from the code). A reply without a time is fine for `text` features and postbacks with `displayText`. A postback without `displayText` must reply with the event time and its `expect` must match it, e.g. `^pong \d{4}-\d{2}-\d{2}T`. `render` rejects an `expect` that does not match its sample, and a postback without `displayText` whose reply or `expect` lacks the time.
 
 ## 3. Explore the device
 
@@ -101,7 +101,7 @@ Read the generated `SKILL.md` and feature files once as the next agent would. If
 
 Run the generated skill exactly as written: Launch → Doctor (exit 0) → Drive ①–③ → Drive ④ for one feature (ref-based) → Evidence → Cleanup. After Cleanup, confirm the evidence dir still has `screen.png` and `log-entry.json`. Run Cleanup after every failed attempt too.
 
-Report: the profile summary (OS, phone, LINE version, bot name), the features mapped, the proof run's evidence dir with screen text = log `reply`, and anything unverified (the macOS branch when generated on macOS: [`references/os-macos.md`](references/os-macos.md)). Then offer `/pstack:maintain-verification-skill` for keeping the feature map current (original step 5).
+Report: the profile summary (OS, phone, LINE version, bot name), the features mapped, the proof run's evidence dir with screen text = log `reply`, and anything unverified (the macOS branch when generated on macOS: [`references/os-macos.md`](references/os-macos.md)). Then tell the user that `/line-stack:maintain-verification-skill` keeps the feature map current (original step 5). It has `disable-model-invocation`, so an agent cannot run it: an agent reads [`../maintain-verification-skill/SKILL.md`](../maintain-verification-skill/SKILL.md) and follows it.
 
 ## Files
 

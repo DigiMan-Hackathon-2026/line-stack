@@ -50,7 +50,6 @@ The scripts read this block: `match` is compared with the current environment by
 | Channel | bot display name `devtest` (from `/v2/bot/info` `displayName`; the user's own name for the test bot, not a fixed value). Not assumed to be pinned in the chat list. Chat feature on ("담당자가 응답합니다." in the chat header); webhook replies still work. Default rich menu `hello-bot-ping` (chat bar text `Menu`) |
 | Chat start state | At generation (2026-11-27) the devtest chat was already in the foreground with the `Menu` bar and the rich menu expanded. Tapping the keyboard toggle opened the message box with the soft keyboard and focus in one tap |
 | Back from keyboard | Tapping `키보드 버튼` (`chat_ui_oa_show_bottombar_icon`) in keyboard mode returns to the `Menu` bar with the rich menu collapsed (`chat_ui_oa_bottombar_menu_closed_icon`). Tap `chat_ui_oa_bottombar_promotion_menu_button` to expand it before a rich menu tap |
-| Unmapped: help | `help` replies a fixed command list with no ISO time, so this run's bubble cannot be told from older ones (bot contract). Not mapped until `src/reply-rules.ts` adds the event time to the help reply |
 
 ## Fixed tap points on this phone (fast path)
 

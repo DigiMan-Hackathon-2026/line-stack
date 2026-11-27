@@ -47,16 +47,16 @@ Read-only. Checks profile match (OS, device id, LINE version, bot display name),
 Cheapest first. Stop at the first failure and report it.
 
 1. **Types and unit tests:** `npm run -s typecheck && npm test`
-2. **Signed fake webhook** (no phone): `npm run -s simulate -- --text hello` and `npm run -s simulate -- --postback action=ping`. Expect `-> 200` and a log line. The reply error `Invalid reply token` is expected here (fake token).
+2. **Signed fake webhook** (no phone): `npm run -s simulate -- --text hello` and `npm run -s simulate -- --text help` and `npm run -s simulate -- --postback action=ping`. Expect `-> 200` and a log line. The reply error `Invalid reply token` is expected here (fake token).
 3. **Reply validation**: the reply rules (src/reply-rules.ts) only send plain text; no validate call needed unless a feature adds Flex or templates (then use the validate API, see the messaging-api skill).
 4. **Real device via mobile-mcp** (device `R3KYB00KQJP`): follow the feature file in [`features/`](features/README.md). Every feature uses the same skeleton:
    1. `npx tsx .claude/skills/verify-bot/scripts/evidence.ts start <feature-id>` → note `dir` and `since`.
    2. **Get to the bot chat** (bot name = `botName` in `profile.md`, here `devtest`). First `mobile_get_foreground_app`. If it is LINE with activity `...chathistory.ChatHistoryActivity` and the header reads the bot name, stay there. Otherwise `mobile_launch_app` `jp.naver.line.android`, wait ~2.5 s, list elements. If the chat list is shown, find the row whose text is the bot name and tap it by ref; do not assume it is pinned or first (scroll the list if it is not visible). Other chats appearing in the listing is acceptable; never screenshot the chat list. Dismiss popups by their close/OK label. Confirm the chat header `id=jp.naver.line.android:id/header_title` reads the bot name.
    3. Do the feature's user action (see feature file).
-   4. Wait ~2 s, `mobile_list_elements_on_screen`, and read the **newest** bot bubble (`id=...:id/chat_ui_message_text` in the last row that has `label="devtest님의 프로필"`) **whatever its text**. Do not search for the expected text: an older correct bubble may still be on screen when the new reply is wrong. Its ISO time must be later than `since`. Retry once per second up to 10 s.
+   4. Wait ~2 s, `mobile_list_elements_on_screen`, and read this run's reply **whatever its text**: the bot bubble (`id=...:id/chat_ui_message_text` in a row that has `label="devtest님의 프로필"`) directly below the newest user bubble (a `chat_ui_message_text` in a row without that label). If the action shows no user bubble (a postback without displayText), read the newest bot bubble instead; its ISO time must be later than `since`. Do not search for the expected text: an older correct bubble may still be on screen when the new reply is wrong. Retry once per second up to 10 s.
    5. `mobile_save_screenshot` to `<dir>/screen.png`.
    6. `evidence.ts check ...` (feature file gives the exact flags). It prints the bot's `reply`.
-   7. **Pass only if** the screen bubble text == `reply` from the log (character for character, including the timestamp) and `check` exits 0.
+   7. **Pass only if** the screen bubble text == `reply` from the log (character for character, including any timestamp) and `check` exits 0.
 
 Group known tap/type sequences with `mobile_batch_commands` to save round-trips. Each feature file has a **fast path**: one batch using this phone's fixed coordinates (from `profile.md`) and a single listing at the end. Use it for a feature only after that same feature passed once ref-based in your current agent session (an earlier Launch in the same session counts); if the final listing shows anything unexpected (header not devtest, no new user bubble, menu bounds differ), redo that feature with the ref-based steps.
 
@@ -91,4 +91,4 @@ All in `scripts/`, run with `npx tsx` from the bot root:
 | `cleanup.ts` | Cleanup (above) |
 | `lib.ts`, `proc.ts` + `*.unit.ts` | pure logic; `npx tsx --test .claude/skills/verify-bot/scripts/*.unit.ts` (named so the bot's own test runner does not collect them) |
 
-Maintain the map with `/pstack:maintain-verification-skill` when features change. Regenerate with `create-line-verification-skill` when the environment changes.
+When features change, read the `maintain-verification-skill` SKILL.md in the line-stack plugin (next to `create-line-verification-skill`) and follow it to update the map; it cannot be run as a tool or slash command by an agent. Regenerate with `create-line-verification-skill` when the environment changes.

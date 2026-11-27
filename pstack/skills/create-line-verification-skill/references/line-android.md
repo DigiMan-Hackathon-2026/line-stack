@@ -35,7 +35,7 @@ Tap the message box → `mobile_type_keys` with `submit: false` → tap `전송`
 ## Reading the reply
 
 - Read the **newest** bot bubble, whatever it says. Never search for the expected text: older correct bubbles stay on screen, and a broken reply would make you land on one of them (caught by the `Helo from bot!` error-injection test in 5.1).
-- Tell this run's reply apart by its timestamp (bot replies carry an ISO time) being later than the run's `since`.
+- Tell this run's reply apart by its place: the bot bubble directly below the newest user bubble (rows with the `<bot>님의 프로필` label are the bot's; rows without it are the user's). The event log's `receivedAt` after `since` proves the message was sent in this run. Only an action with no user bubble (a postback without displayText) needs an ISO time in the reply, later than `since` (Phase 7 decision; until then every reply carried a time).
 - A reply showed within ~3–4 s. Poll once per second up to 10 s.
 - LINE draws dates and numbers in bubbles as blue links. The element `text` is unaffected.
 

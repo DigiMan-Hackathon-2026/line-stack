@@ -85,6 +85,27 @@ describe("validateSpec", () => {
     assert.throws(() => validateSpec(spec), /features\[0\]\.expect.*sampleReply/);
   });
 
+  it("accepts a text feature whose reply carries no time", () => {
+    const spec = example();
+    const features = spec.features as Record<string, unknown>[];
+    features[0] = { ...features[0], expect: "^Commands: hello", sampleReply: "Commands: hello, help" };
+    assert.doesNotThrow(() => validateSpec(spec));
+  });
+
+  it("requires the event time in a postback reply that shows no user bubble", () => {
+    const spec = example();
+    const features = spec.features as Record<string, unknown>[];
+    features[1] = { ...features[1], displayText: null, expect: "^pong", sampleReply: "pong" };
+    assert.throws(() => validateSpec(spec), /features\[1\]\.sampleReply.*time/);
+  });
+
+  it("requires the expect of a postback without a user bubble to match the time", () => {
+    const spec = example();
+    const features = spec.features as Record<string, unknown>[];
+    features[1] = { ...features[1], displayText: null, expect: "^pong" };
+    assert.throws(() => validateSpec(spec), /features\[1\]\.expect.*time/);
+  });
+
   it("rejects feature ids that are not file-safe", () => {
     const spec = example();
     const features = spec.features as Record<string, unknown>[];
@@ -150,6 +171,26 @@ describe("renderSkill", () => {
     features[0] = { ...features[0], send: "it's $'x $&" };
     const skill = renderSkill(validateSpec(spec), templates)["SKILL.md"]!;
     assert.ok(skill.includes(`--text 'it'\\''s $'\\''x $&'`), skill.match(/--text [^`]*/)?.[0]);
+  });
+
+  it("finds a text reply by its place under this run's user bubble, not by its time", () => {
+    const hello = files["features/hello.md"]!;
+    assert.match(hello, /bot bubble directly below the newest user bubble `hello`/);
+    assert.doesNotMatch(hello, /later than `since`/);
+  });
+
+  it("finds a postback reply under its displayText bubble, or by its time without one", () => {
+    assert.match(files["features/richmenu-ping.md"]!, /bot bubble directly below the newest user bubble `ping`/);
+    const spec = example();
+    const features = spec.features as Record<string, unknown>[];
+    features[1] = { ...features[1], displayText: null };
+    const ping = renderSkill(validateSpec(spec), templates)["features/richmenu-ping.md"]!;
+    assert.match(ping, /ISO time later than `since`/);
+  });
+
+  it("tells agents to read maintain-verification-skill instead of running it as a command", () => {
+    assert.doesNotMatch(files["SKILL.md"]!, /\/pstack:maintain-verification-skill/);
+    assert.match(files["SKILL.md"]!, /read .*maintain-verification-skill.*SKILL\.md/i);
   });
 
   it("keeps the expectation regex literal", () => {

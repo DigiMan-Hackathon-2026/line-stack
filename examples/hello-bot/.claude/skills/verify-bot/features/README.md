@@ -14,7 +14,7 @@ Maintained source for verifying what a LINE user sees from hello-bot. Read this 
 - Find elements with `mobile_list_elements_on_screen` by resource id and text. Tap by ref (`@eN`) when listed. After one ref-based pass in a session, the feature's fast path (fixed coordinates from `../profile.md`, one listing at the end) is allowed.
 - The rich menu is a single ImageView. Tap it by coordinates from `richmenu-tap.ts`.
 - Type English only (Korean input is unverified).
-- Identify this run's reply by its ISO timestamp being later than `since`. Older replies stay in the chat.
+- Identify this run's reply by its place: the bot bubble directly below this run's user bubble (the newest one). Only an action that shows no user bubble (a postback without displayText) is identified by the ISO time in its reply being later than `since`. Older replies stay in the chat.
 - Every recipe follows the Drive ④ skeleton in `../SKILL.md`.
 
 ## Proof and skip reporting
@@ -30,4 +30,5 @@ Each feature file has an H1, one paragraph of user-visible behavior, then exactl
 ## Features
 
 - [hello reply](./hello.md): typing `hello` gets a timestamped greeting.
+- [help reply](./help.md): typing `help` gets the one-line command list (no time in it).
 - [rich menu ping](./richmenu-ping.md): tapping the rich menu gets a timestamped `pong`.

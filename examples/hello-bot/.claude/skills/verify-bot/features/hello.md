@@ -1,6 +1,6 @@
 # hello reply
 
-When a user sends `hello` in the devtest chat, the bot replies `Hello from bot! <ISO time>` (the time the event was received). Matching ignores case and surrounding spaces. Other text gets no reply, except `help` (unmapped, see profile notes).
+When a user sends `hello` in the devtest chat, the bot replies `Hello from bot! <ISO time>` (the time the event was received). Matching ignores case and surrounding spaces. Other text gets no reply, except `help` (see the help feature).
 
 ## Sub-features
 
@@ -21,8 +21,8 @@ Preconditions:
 - **Open the box.** If the chat shows the `Menu` bar (rich menu mode), tap the keyboard toggle `id=jp.naver.line.android:id/chat_ui_oa_bottombar_keyboard_button` to switch to the message box (skip if the message box is already showing). Then tap `EditText` `label="메시지 입력"` (`id=...:id/chat_ui_message_edit`).
 - **Type.** `mobile_type_keys` text `hello`, `submit: false`. The box shows `text="hello"` and the send button `id=...:id/chat_ui_send_button_image` changes to `label="전송"`.
 - **Send.** Tap the `전송` button. A user bubble `hello` appears at the bottom.
-- **See the reply.** Within ~5 s read the newest bot bubble, whatever it says. Expected to match `^Hello from bot! \d{4}-\d{2}-\d{2}T`, with its ISO time later than `since`.
-- **Fast path** (after one ref-based pass this session; coordinates from `profile.md`). Start condition: the latest listing shows the `Menu` bar (`chat_ui_oa_bottombar_keyboard_button` listed) and no soft keyboard. If the chat is in message-box or keyboard mode, its first tap would hit the wrong control: use the ref-based steps instead. One `mobile_batch_commands` with tap `76,2119` → tap `529,1237` → `mobile_type_keys` `hello` → tap `1002,1237` → delay 3000 → `mobile_save_screenshot` `<dir>/screen.png`, `listElementsAtEnd: true`. In that listing confirm the header is `devtest`, the newest user bubble is `hello`, then read the newest bot bubble.
+- **See the reply.** Within ~5 s read the bot bubble directly below the newest user bubble `hello`, whatever it says. Expected to match `^Hello from bot! \d{4}-\d{2}-\d{2}T`. No bot bubble below it yet → keep polling.
+- **Fast path** (after one ref-based pass this session; coordinates from `profile.md`). Start condition: the latest listing shows the `Menu` bar (`chat_ui_oa_bottombar_keyboard_button` listed) and no soft keyboard. If the chat is in message-box or keyboard mode, its first tap would hit the wrong control: use the ref-based steps instead. One `mobile_batch_commands` with tap `76,2119` → tap `529,1237` → `mobile_type_keys` `hello` → tap `1002,1237` → delay 3000 → `mobile_save_screenshot` `<dir>/screen.png`, `listElementsAtEnd: true`. In that listing confirm the header is `devtest`, the newest user bubble is `hello`, then read the bot bubble directly below it.
 - **Proof.** `mobile_save_screenshot` → `<dir>/screen.png`, then:
   ```bash
   npx tsx .claude/skills/verify-bot/scripts/evidence.ts check --dir "<dir>" --since "<since>" --type message --text hello --expect '^Hello from bot! \d{4}-\d{2}-\d{2}T'
@@ -32,5 +32,5 @@ Preconditions:
 ## Gotchas
 
 - Sending by tapping `전송` is the verified path. `submit: true` (Enter key) has not been tried.
-- Older reply bubbles stay on screen. Use the newest bot bubble and check its time against `since`. Never pick a bubble because it has the expected text: a broken reply would make you land on an older correct one.
+- Older exchanges (even the same `hello` and the same reply) stay on screen. This run's user bubble is the newest (lowest) one, and its reply is the bot bubble right under it; the log check proves the message arrived in this run (`receivedAt` after `since`). Never pick a bubble because it has the expected text: a broken reply would make you land on an older correct one.
 - LINE renders dates and numbers in bubbles as blue links. The element `text` is unaffected.
