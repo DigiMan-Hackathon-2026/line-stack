@@ -1,0 +1,13 @@
+{
+  "name": "line-stack",
+  "owner": {
+    "name": "line-stack"
+  },
+  "plugins": [
+    {
+      "name": "line-stack",
+      "source": "./harness/pstack/claude-code",
+      "description": "pstack for LINE bot development: pstack's agent workflows plus a generator for verify-bot, which proves bot replies on the real LINE app of a connected Android phone."
+    }
+  ]
+}

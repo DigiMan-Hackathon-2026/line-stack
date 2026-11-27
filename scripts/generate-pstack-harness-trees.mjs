@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, posix, relative } from "node:path";
+import { execFileSync } from "node:child_process";
+import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -60,8 +61,25 @@ function walk(dir) {
   });
 }
 
+// line-stack: Windows returns backslash paths and has no executable bit, so paths are made posix
+// and, on win32 only, the executable bit comes from the git index (100755). See UPSTREAM.md.
+const WINDOWS = process.platform === "win32";
+function posixRelative(from, path) {
+  return relative(from, path).split(sep).join("/");
+}
+function indexExecutables() {
+  try {
+    const out = execFileSync("git", ["ls-files", "-s"], { cwd: ROOT, encoding: "utf8" });
+    return new Set(out.split("\n").filter((l) => l.startsWith("100755 ")).map((l) => l.split("\t")[1]));
+  } catch {
+    return new Set();
+  }
+}
+const EXECUTABLES = WINDOWS ? indexExecutables() : undefined;
+
 function file(path) {
-  return { bytes: readFileSync(path), executable: (statSync(path).mode & 0o111) !== 0 };
+  const executable = WINDOWS ? EXECUTABLES.has(posixRelative(ROOT, path)) : (statSync(path).mode & 0o111) !== 0;
+  return { bytes: readFileSync(path), executable };
 }
 
 const skills = readdirSync(SKILLS).filter((name) => existsSync(join(SKILLS, name, "SKILL.md")));
@@ -124,7 +142,7 @@ function render() {
     join(PSTACK, ADAPTER),
     join(PSTACK, "README.md"),
   ];
-  const files = new Map(copies.map((path) => [relative(PSTACK, path), file(path)]));
+  const files = new Map(copies.map((path) => [posixRelative(PSTACK, path), file(path)]));
   const line =
     `In Claude Code, read [the Claude Code adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
     "It maps the Cursor names in pstack skills to Claude Code.";
@@ -165,7 +183,7 @@ for (const link of dangling) console.log(`FAIL ${link}`);
 if (dangling.length > 0) process.exit(1);
 
 if (process.argv.includes("--check")) {
-  const onDisk = new Map(existsSync(OUT) ? walk(OUT).map((path) => [relative(OUT, path), file(path)]) : []);
+  const onDisk = new Map(existsSync(OUT) ? walk(OUT).map((path) => [posixRelative(OUT, path), file(path)]) : []);
   const drifted = [...new Set([...rendered.keys(), ...onDisk.keys()])].sort().filter((path) => {
     const [want, have] = [rendered.get(path), onDisk.get(path)];
     return !want || !have || !want.bytes.equals(have.bytes) || want.executable !== have.executable;
@@ -182,6 +200,11 @@ if (process.argv.includes("--check")) {
     mkdirSync(dirname(join(OUT, path)), { recursive: true });
     writeFileSync(join(OUT, path), bytes);
     chmodSync(join(OUT, path), executable ? 0o755 : 0o644);
+  }
+  if (WINDOWS) {
+    // chmod is a no-op on Windows; record the executable bit in the index instead.
+    const executables = [...rendered].filter(([, { executable }]) => executable).map(([path]) => `harness/pstack/${path}`);
+    if (executables.length > 0) execFileSync("git", ["add", "--chmod=+x", "--", ...executables], { cwd: ROOT });
   }
   const wrapped = [...classes.values()].filter(({ wrap }) => wrap).length;
   console.log(`${skills.length} skills, ${wrapped} SKILL.md files with the adapter line`);
