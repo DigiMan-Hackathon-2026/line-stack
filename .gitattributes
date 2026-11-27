@@ -1,0 +1,6 @@
+# Keep LF in the working tree on every OS. pstack scripts parse frontmatter assuming LF,
+# and Windows checkouts with core.autocrlf=true would otherwise get CRLF.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
