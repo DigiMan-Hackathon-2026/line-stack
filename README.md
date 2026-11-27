@@ -1,3 +1,5 @@
+![line-stack 데모: 에이전트가 폰의 LINE 앱에서 봇 답장을 직접 확인하는 모습](docs/assets/demo.gif)
+
 # line-stack
 
 최근 pstack이라는 코딩 에이전트용 워크플로우 모음이 각광받은 적이 있습니다.

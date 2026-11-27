@@ -23,6 +23,9 @@ artifacts/
 .agents/
 **/.claude/skills/messaging-api
 
+# Raw screen recordings (README uses the converted GIF in docs/assets/)
+*.mp4
+
 # OS / editor / shell noise
 .DS_Store
 Thumbs.db
