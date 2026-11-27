@@ -1,4 +1,4 @@
-import type { webhook } from "@line/bot-sdk";
+import type { messagingApi, webhook } from "@line/bot-sdk";
 import type { Deduper } from "./dedupe.js";
 import { decideReply } from "./reply-rules.js";
 import { describeEvent, type LogEntry } from "./webhook-log.js";
@@ -7,7 +7,7 @@ export interface HandlerDeps {
   deduper: Deduper;
   now: () => Date;
   log: (entry: LogEntry) => Promise<void>;
-  reply: (replyToken: string, text: string) => Promise<void>;
+  reply: (replyToken: string, message: messagingApi.TextMessage) => Promise<void>;
 }
 
 /** Handles one webhook event. Never throws: failures are written to the log. */
@@ -20,18 +20,18 @@ export async function handleEvent(event: webhook.Event, deps: HandlerDeps): Prom
     return;
   }
 
-  const replyText = decideReply(event, now);
+  const message = decideReply(event, now);
   const replyToken = "replyToken" in event ? event.replyToken : undefined;
-  if (replyText === null || replyToken === undefined) {
+  if (message === null || replyToken === undefined) {
     await safeLog(deps, base);
     return;
   }
 
   try {
-    await deps.reply(replyToken, replyText);
-    await safeLog(deps, { ...base, reply: replyText });
+    await deps.reply(replyToken, message);
+    await safeLog(deps, { ...base, reply: message.text });
   } catch (error) {
-    await safeLog(deps, { ...base, reply: replyText, error: errorMessage(error) });
+    await safeLog(deps, { ...base, reply: message.text, error: errorMessage(error) });
   }
 }
 

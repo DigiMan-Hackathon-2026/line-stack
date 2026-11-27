@@ -1,4 +1,19 @@
-import type { webhook } from "@line/bot-sdk";
+import type { messagingApi, webhook } from "@line/bot-sdk";
+
+export const MENU_MESSAGE: messagingApi.TextMessage = {
+  type: "text",
+  text: "Pick a command:",
+  quickReply: {
+    items: [
+      { type: "action", action: { type: "message", label: "hello", text: "hello" } },
+      { type: "action", action: { type: "message", label: "help", text: "help" } },
+      {
+        type: "action",
+        action: { type: "postback", label: "ping", data: "action=ping", displayText: "ping" },
+      },
+    ],
+  },
+};
 
 const BASE = {
   mode: "active" as const,

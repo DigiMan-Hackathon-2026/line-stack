@@ -1,32 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { decideReply } from "../src/reply-rules.js";
-import { messageEvent, postbackEvent } from "./fixtures.js";
+import { MENU_MESSAGE, messageEvent, postbackEvent } from "./fixtures.js";
 
 const NOW = new Date("2026-11-27T01:02:03.456Z");
 
 describe("decideReply", () => {
   it("replies to hello with a timestamped greeting", () => {
-    expect(decideReply(messageEvent("hello"), NOW)).toBe(
-      "Hello from bot! 2026-11-27T01:02:03.456Z",
-    );
+    expect(decideReply(messageEvent("hello"), NOW)).toEqual({
+      type: "text",
+      text: "Hello from bot! 2026-11-27T01:02:03.456Z",
+    });
   });
 
   it("ignores case and surrounding whitespace for hello", () => {
-    expect(decideReply(messageEvent("  Hello "), NOW)).toBe(
-      "Hello from bot! 2026-11-27T01:02:03.456Z",
-    );
+    expect(decideReply(messageEvent("  Hello "), NOW)).toEqual({
+      type: "text",
+      text: "Hello from bot! 2026-11-27T01:02:03.456Z",
+    });
   });
 
   it("replies to help with the command list", () => {
-    expect(decideReply(messageEvent("help"), NOW)).toBe(
-      "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
-    );
+    expect(decideReply(messageEvent("help"), NOW)).toEqual({
+      type: "text",
+      text: "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
+    });
   });
 
   it("ignores case and surrounding whitespace for help", () => {
-    expect(decideReply(messageEvent(" HELP  "), NOW)).toBe(
-      "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
-    );
+    expect(decideReply(messageEvent(" HELP  "), NOW)).toEqual({
+      type: "text",
+      text: "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
+    });
   });
 
   it("does not reply to text that only contains help", () => {
@@ -37,16 +41,30 @@ describe("decideReply", () => {
     expect(decideReply(messageEvent("hello there"), NOW)).toBeNull();
   });
 
+  it("replies to menu with hello, help and ping quick reply buttons", () => {
+    expect(decideReply(messageEvent("menu"), NOW)).toEqual(MENU_MESSAGE);
+  });
+
+  it("ignores case and surrounding whitespace for menu", () => {
+    expect(decideReply(messageEvent(" MENU "), NOW)).toEqual(MENU_MESSAGE);
+  });
+
+  it("does not reply to text that only contains menu", () => {
+    expect(decideReply(messageEvent("menu please"), NOW)).toBeNull();
+  });
+
   it("replies to postback action=ping with pong", () => {
-    expect(decideReply(postbackEvent("action=ping"), NOW)).toBe(
-      "pong 2026-11-27T01:02:03.456Z",
-    );
+    expect(decideReply(postbackEvent("action=ping"), NOW)).toEqual({
+      type: "text",
+      text: "pong 2026-11-27T01:02:03.456Z",
+    });
   });
 
   it("accepts action=ping among other postback params", () => {
-    expect(decideReply(postbackEvent("foo=1&action=ping"), NOW)).toBe(
-      "pong 2026-11-27T01:02:03.456Z",
-    );
+    expect(decideReply(postbackEvent("foo=1&action=ping"), NOW)).toEqual({
+      type: "text",
+      text: "pong 2026-11-27T01:02:03.456Z",
+    });
   });
 
   it("does not reply to other postbacks", () => {

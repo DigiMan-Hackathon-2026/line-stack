@@ -17,8 +17,8 @@ function main(): void {
     deduper: createDeduper(DEDUPE_CAPACITY),
     now: () => new Date(),
     log: createJsonlLogger(config.logPath),
-    reply: async (replyToken, text) => {
-      await client.replyMessage({ replyToken, messages: [{ type: "text", text }] });
+    reply: async (replyToken, message) => {
+      await client.replyMessage({ replyToken, messages: [message] });
     },
   };
 

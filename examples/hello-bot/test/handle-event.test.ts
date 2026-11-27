@@ -1,23 +1,24 @@
+import type { messagingApi } from "@line/bot-sdk";
 import { describe, expect, it } from "vitest";
 import { createDeduper } from "../src/dedupe.js";
 import { handleEvent, type HandlerDeps } from "../src/handle-event.js";
 import type { LogEntry } from "../src/webhook-log.js";
-import { messageEvent, postbackEvent } from "./fixtures.js";
+import { MENU_MESSAGE, messageEvent, postbackEvent } from "./fixtures.js";
 
 const NOW = new Date("2026-11-27T01:02:03.456Z");
 
 function makeDeps(reply: HandlerDeps["reply"] = async () => {}) {
   const entries: LogEntry[] = [];
-  const replies: Array<{ token: string; text: string }> = [];
+  const replies: Array<{ token: string; message: messagingApi.TextMessage }> = [];
   const deps: HandlerDeps = {
     deduper: createDeduper(100),
     now: () => NOW,
     log: async (entry) => {
       entries.push(entry);
     },
-    reply: async (token, text) => {
-      replies.push({ token, text });
-      await reply(token, text);
+    reply: async (token, message) => {
+      replies.push({ token, message });
+      await reply(token, message);
     },
   };
   return { deps, entries, replies };
@@ -29,7 +30,10 @@ describe("handleEvent", () => {
     await handleEvent(messageEvent("hello", "E1"), deps);
 
     expect(replies).toEqual([
-      { token: "test-reply-token", text: "Hello from bot! 2026-11-27T01:02:03.456Z" },
+      {
+        token: "test-reply-token",
+        message: { type: "text", text: "Hello from bot! 2026-11-27T01:02:03.456Z" },
+      },
     ]);
     expect(entries).toEqual([
       {
@@ -40,6 +44,24 @@ describe("handleEvent", () => {
         userId: "U00000000000000000000000000000000",
         text: "hello",
         reply: "Hello from bot! 2026-11-27T01:02:03.456Z",
+      },
+    ]);
+  });
+
+  it("replies to menu with the quick reply message and logs its text", async () => {
+    const { deps, entries, replies } = makeDeps();
+    await handleEvent(messageEvent("menu", "E6"), deps);
+
+    expect(replies).toEqual([{ token: "test-reply-token", message: MENU_MESSAGE }]);
+    expect(entries).toEqual([
+      {
+        receivedAt: "2026-11-27T01:02:03.456Z",
+        webhookEventId: "E6",
+        type: "message",
+        isRedelivery: false,
+        userId: "U00000000000000000000000000000000",
+        text: "menu",
+        reply: "Pick a command:",
       },
     ]);
   });
