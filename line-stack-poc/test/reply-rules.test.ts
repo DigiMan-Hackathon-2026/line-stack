@@ -17,6 +17,22 @@ describe("decideReply", () => {
     );
   });
 
+  it("replies to help with the command list", () => {
+    expect(decideReply(messageEvent("help"), NOW)).toBe(
+      "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
+    );
+  });
+
+  it("ignores case and surrounding whitespace for help", () => {
+    expect(decideReply(messageEvent(" HELP  "), NOW)).toBe(
+      "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
+    );
+  });
+
+  it("does not reply to text that only contains help", () => {
+    expect(decideReply(messageEvent("help me"), NOW)).toBeNull();
+  });
+
   it("does not reply to other text", () => {
     expect(decideReply(messageEvent("hello there"), NOW)).toBeNull();
   });

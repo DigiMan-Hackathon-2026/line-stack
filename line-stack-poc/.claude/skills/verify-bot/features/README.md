@@ -30,4 +30,5 @@ Each feature file has an H1, one paragraph of user-visible behavior, then exactl
 ## Features
 
 - [hello reply](./hello.md): typing `hello` gets a timestamped greeting.
+- [help reply](./help.md): typing `help` gets the command list.
 - [rich menu ping](./richmenu-ping.md): tapping the rich menu (postback `action=ping`) gets a timestamped `pong`.

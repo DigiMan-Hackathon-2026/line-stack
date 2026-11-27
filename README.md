@@ -459,7 +459,7 @@ claude mcp list   # 두 서버 모두 Connected 확인
 - `line-stack-poc/CLAUDE.md`에 추가: "봇 응답 로직을 수정하면 완료 보고 전에 verify-bot을 실행한다."
 - `/pstack:poteto-mode`로 "봇에 `help` 명령 추가해줘"를 시켜 Feature 플레이북의 검증 단계에서 `verify-bot`이 쓰이는지 본다.
 
-**5.5 결과 (2026-11-27, 일부 완료)**
+**5.5 결과 (2026-11-27, 완료)**
 
 - `line-stack-poc/CLAUDE.md`를 새로 만들어 규칙을 넣었다: 봇 응답 로직을 수정하면 완료 보고 전에 verify-bot을 실행하고, 새 기능은 `features/`에 파일을 더하고, REGEN이면 재생성한다 (`d76a835`)
 - 새 에이전트에게 "/pstack:poteto-mode 봇에 `help` 명령 추가해줘"만 주고 verify-bot은 언급하지 않았다
@@ -469,7 +469,7 @@ claude mcp list   # 두 서버 모두 Connected 확인
 - 드러난 것 (Phase 7에서 다룰 것)
   - 시각이 없는 응답(`help` 목록)은 "ISO 시각이 `since`보다 나중"이라는 구분 규칙을 쓸 수 없다. 봇 계약을 "모든 응답에 시각 포함"으로 강제할지, 템플릿이 "새 사용자 말풍선 바로 아래의 봇 말풍선"으로도 판정하게 할지 정해야 한다
   - 생성된 verify-bot이 `/pstack:maintain-verification-skill`을 슬래시 명령으로 안내하는데, 에이전트는 이것을 실행할 수 없다. 그 스킬의 `SKILL.md`를 읽고 따르라고 안내해야 한다
-- 남은 확인: 사람이 `/pstack:poteto-mode 봇에 help 명령 추가해줘`를 입력해서 Feature 플레이북 5단계(맞는 표면에서 검증)에서 verify-bot이 쓰이는지 본다
+- 이어서 사용자가 직접 `/pstack:poteto-mode 봇에 help 명령 추가해줘`를 입력해 Feature 플레이북을 돌렸고, 검증 단계에서 verify-bot이 쓰이는 것을 확인했다. 증거: `artifacts/20261127-011648-help`(화면 = 로그 `reply`, ok), 회귀 확인 `artifacts/20261127-011754-hello`. 이번에 생긴 `help` 기능(한 줄 명령 목록, 테스트 3개 추가로 33/33, `features/help.md`)은 커밋해서 유지한다. Phase 7 완료 기준의 요청은 다른 명령으로 바꿔야 한다
 
 **완료 기준**
 - 생성기가 처음부터 만든 `verify-bot`이 5회 중 4회 이상 성공하고, 오류 주입을 잡아낸다. 그보다 낮으면 5.2로 돌아간다.
@@ -632,7 +632,7 @@ line-stack/
 - [x] Phase 2. 최소 봇
 - [x] Phase 3. 도구 연결
 - [x] Phase 4. 실기기 검증 수동 실행
-- [ ] Phase 5. `create-line-verification-skill` → `verify-bot`
+- [x] Phase 5. `create-line-verification-skill` → `verify-bot` (5.4의 에뮬레이터·iOS 상태만 미확인)
 - [ ] Phase 6. 저장소 만들기 (원본 포크)
 - [ ] Phase 7. LINE 층 작성
 - [ ] Phase 8. 직접 써 보며 다듬기
