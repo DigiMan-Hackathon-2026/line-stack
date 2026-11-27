@@ -165,6 +165,12 @@ describe("renderSkill", () => {
     assert.match(files["features/hello.md"]!, /tap `76,2119` → tap `529,1237` → `mobile_type_keys` `hello` → tap `1002,1237`/);
   });
 
+  it("names the delay step's argument in fast paths", () => {
+    for (const name of ["features/hello.md", "features/richmenu-ping.md"]) {
+      assert.match(files[name]!, /`delay` \(`milliseconds: 3000`\)/, name);
+    }
+  });
+
   it("keeps $ patterns in sent text literal in the simulate command", () => {
     const spec = example();
     const features = spec.features as Record<string, unknown>[];

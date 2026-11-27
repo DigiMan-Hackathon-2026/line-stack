@@ -26,7 +26,7 @@ Preconditions:
   It prints `{"x":{{tapX}},"y":{{tapY}}}` for the values above.
 - **Tap.** `mobile_click_on_screen_at_coordinates` with that x,y. {{displayTextNote}}
 - **See the reply.** Within ~5 s {{replyRule}}. Expected to match `{{expect}}`.
-- **Fast path** (after one ref-based pass this session). Get the menu expanded first by ref, as above: switching from keyboard mode back to the `Menu` bar leaves it collapsed, so after a text feature this is one or two ref taps. Once the latest listing shows the ImageView at `{{viewAt}}` size `{{viewSize}}`, run one `mobile_batch_commands` with tap `{{tapX}},{{tapY}}` → delay 3000 → `mobile_save_screenshot` `<dir>/screen.png`, `listElementsAtEnd: true`. In that listing confirm the header is `{{botName}}`, the ImageView bounds are unchanged, {{fastPathBubbleCheck}}then {{replyRule}}.
+- **Fast path** (after one ref-based pass this session). Get the menu expanded first by ref, as above: switching from keyboard mode back to the `Menu` bar leaves it collapsed, so after a text feature this is one or two ref taps. Once the latest listing shows the ImageView at `{{viewAt}}` size `{{viewSize}}`, run one `mobile_batch_commands` with tap `{{tapX}},{{tapY}}` → `delay` (`milliseconds: 3000`) → `mobile_save_screenshot` `<dir>/screen.png`, `listElementsAtEnd: true`. In that listing confirm the header is `{{botName}}`, the ImageView bounds are unchanged, {{fastPathBubbleCheck}}then {{replyRule}}.
 - **Proof.** `mobile_save_screenshot` → `<dir>/screen.png`, then:
   ```bash
   npx tsx .claude/skills/verify-bot/scripts/evidence.ts check --dir "<dir>" --since "<since>" --type postback --data {{data}} --expect '{{expect}}'

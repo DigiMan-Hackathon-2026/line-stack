@@ -95,7 +95,21 @@ function checkFeature(f: unknown, i: number, menuData: Set<string>): string[] {
   if (kind === "richmenu-postback" && typeof data === "string" && !menuData.has(data)) {
     errors.push(`${p}data ${data} is not an area of richMenu`);
   }
+  if (kind === "richmenu-postback" && !get(f, "displayText")) errors.push(...checkTimedReply(p, expect, sample));
   return errors;
+}
+
+const ISO_TIME = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z?/;
+
+/** Without a user bubble on screen, only the event time in the reply tells this run's reply from older ones. */
+function checkTimedReply(p: string, expect: unknown, sample: unknown): string[] {
+  if (typeof sample !== "string" || typeof expect !== "string" || !isRegExp(expect)) return [];
+  if (!ISO_TIME.test(sample)) {
+    return [`${p}sampleReply has no ISO time: a postback without displayText shows no user bubble, so its reply must carry the event time (bot contract)`];
+  }
+  return new RegExp(expect).test(sample.replace(ISO_TIME, "<no time>"))
+    ? [`${p}expect must match the ISO time in the reply (no user bubble to find it under)`]
+    : [];
 }
 
 function isRegExp(source: string): boolean {
@@ -287,6 +301,9 @@ function featureValues(spec: Spec, f: Feature): Record<string, string> {
     ...base, data: shellArg(f.data), viewAt: `${vx},${vy}`, viewSize: `${vw}x${vh}`, viewArg: `${vx},${vy},${vw},${vh}`,
     tapX: String(x), tapY: String(y),
     displayTextNote: f.displayText ? `A user bubble \`${f.displayText}\` appears.` : "No user bubble appears (the action has no displayText).",
+    replyRule: f.displayText
+      ? `read the bot bubble directly below the newest user bubble \`${f.displayText}\`, whatever it says`
+      : "read the newest bot bubble, whatever it says, with its ISO time later than `since`",
     fastPathBubbleCheck: f.displayText ? `the newest user bubble is \`${f.displayText}\`, ` : "",
   };
 }
