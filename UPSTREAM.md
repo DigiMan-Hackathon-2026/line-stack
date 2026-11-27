@@ -39,6 +39,9 @@ Left unchanged on purpose (upstream text that is wrong for line-stack; the line-
 | `.gitattributes` | LF in the working tree on every OS (the generator parses frontmatter assuming LF) |
 | `harness/pstack/` | generated; differs from upstream's tree only by the two renames above and the added skills |
 | `pstack/skills/create-line-verification-skill/` | verify-bot generator (Phase 5) |
+| `pstack/skills/line-mode/` | LINE overlay on poteto-mode: playbooks, LINE principle index, third-party references (Phase 7) |
+| `pstack/skills/principle-line-*/` | 9 LINE principles in the upstream principle format (Phase 7) |
+| `pstack/skills/setup-line-stack/` | first-run checks and MCP setup, then `setup-pstack` (Phase 7) |
 | `examples/hello-bot/` | sample bot used to prove the workflow |
 | `LICENSE`, `NOTICE.md`, `UPSTREAM.md`, `README.md` | line-stack docs |
 

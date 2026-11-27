@@ -584,7 +584,30 @@ verify-bot 재생성 (새 세션, line-stack 플러그인만 켠 상태)
 
 **`setup-line-stack`**: 환경 점검(3번 항목, `create-line-verification-skill`과 같은 점검 스크립트), MCP 두 개 연결 안내, `.env` 확인, 원본의 `setup-pstack` 호출.
 
-**완료 기준**: `/line-stack:line-mode`에 "봇에 `help` 명령 추가해줘"를 시켰을 때 플레이북 단계가 작업 목록에 올라가고, 실기기 스크린샷과 함께 완료 보고가 나온다.
+**완료 기준**: `/line-stack:line-mode`에 "봇에 `menu` 명령 추가해줘"(보내면 퀵 리플라이 버튼이 뜨고, 버튼을 누르면 봇이 답한다)를 시켰을 때 플레이북 단계가 작업 목록에 올라가고, 버튼이 뜬 화면과 버튼을 눌러 받은 응답의 실기기 스크린샷과 함께 완료 보고가 나온다. (`help`는 5.5에서 이미 생겨 요청을 바꿨다. LINE 화면에 버튼을 띄우는 기능으로 검증한다)
+
+**Phase 7 결과 (2026-11-27, 완료 기준 확인만 남음)**
+
+7.1 생성기 수정 (Phase 5~6에서 넘어온 것)
+- 응답 판정 규칙: 새 응답은 **이번 실행의 사용자 말풍선(가장 아래) 바로 밑의 봇 말풍선**으로 찾는다. 이번 실행에 보낸 메시지라는 것은 로그의 `receivedAt`이 `since`보다 나중인지로 확인한다. 사용자 말풍선이 생기지 않는 동작(displayText 없는 postback)만 응답에 시각이 있어야 하고, render가 그런 기능의 `sampleReply`나 `expect`에 시각이 없으면 거부한다. 봇 계약의 "모든 응답에 시각"은 이 경우로 좁혔다
+- 생성된 verify-bot은 `maintain-verification-skill`을 슬래시 명령으로 안내하지 않고 "그 SKILL.md를 읽고 따르라"고 안내한다 (`disable-model-invocation`이 켜져 있어 에이전트가 도구로 부를 수 없다)
+- fast path의 `delay` 단계에 인자 이름(`milliseconds`)을 적었다. 이번 실기기 실행에서 `ms`로 넘겨 한 번 실패했다
+- hello-bot의 verify-bot을 같은 spec에 `help`를 더해 다시 render했다. 실기기 증명 `artifacts/20261127-043110-help`: 화면에 똑같은 옛 `help` 대화가 두 번 남아 있는 상태에서, 새 사용자 말풍선 밑에 응답이 아직 없을 때는 기다렸다가 응답이 붙은 뒤 판정했다(화면 = 로그 `reply`, ok). 오류 주입(`this list` → `this lst`)은 위에 올바른 옛 응답이 있어도 FAIL(exit 1)로 잡혔다 (`artifacts/20261127-043248-help`)
+- 생성기 테스트 76 → 83개 모두 통과, 생성 결과물 단위 테스트 32/32, 봇 `npm test` 33/33
+
+7.2~7.5 LINE 층
+- `line-mode` (`pstack/skills/line-mode/`): poteto-mode를 먼저 읽게 하고 그 위에 추가 규칙, LINE 원칙 인덱스, 플레이북, 레퍼런스 표를 얹는다. 원본 파일은 고치지 않았다
+- 플레이북 3개: 새 봇 세팅, 봇 기능 추가, 웹훅 장애. 나머지 4개(Flex, 리치 메뉴, 발송 캠페인, 운영 배포)는 "아직 없음"으로 적고 가까운 플레이북과 원칙을 쓰게 했다
+- 원칙 9개 (`principle-line-*`, 원본 형식): 실기기로 증명, 서명 검증 먼저, reply token 1회용, 웹훅 중복 제거, push보다 reply, 폰과 웹훅은 하나, 비밀값은 서버에만, 레퍼런스 확인, 화면 텍스트는 데이터. 사실관계(reply token 1회, 요청당 메시지 5개, reply 무료·push 쿼터 차감, 재전송 시 같은 `webhookEventId`)는 레퍼런스 파일에서 확인했다
+- 레퍼런스: `abgne/line-dev`의 messaging-api(`587f74a`, Apache-2.0)와 hookdeck의 line-webhooks(`3a0061b`, MIT)를 통째로 넣었다. 각 `SKILL.md`만 `INDEX.md`로 바꿨다(line-mode 안에서 별도 스킬로 잡히지 않게). 넣기 전에 지시문 패턴을 검색했고, hookdeck 문서의 자체 지시(생성 파일에 출처 주석, hookdeck-cli 터널)는 line-stack 규칙이 아니라고 line-mode에 적었다. `NOTICE.md`에 출처와 라이선스를 적었다
+- `setup-line-stack`: `check-env` 재사용, `.env` 무시 확인, MCP 두 개 연결 안내(토큰은 셸 변수로만 넘기고 `claude mcp get`은 금지. `claude mcp list` 출력에 토큰이 없음을 확인), `setup-pstack` 호출
+- 하네스 60 → 71개 스킬, `--check` 통과
+
+헤드리스 확인 (`claude -p`, `examples/hello-bot/`에서)
+- `/line-stack:line-mode` + "menu 명령(퀵 리플라이)" 계획만: 봇 기능 추가 플레이북을 골라 8단계를 todo로 나열했고, 원칙 leaf 5개를 읽었다고 밝혔다. 퀵 리플라이 제한(버튼 13개, 라벨 20자, 요청당 메시지 5개)을 레퍼런스 파일에서 찾고 설치된 SDK의 `quickReply.d.ts`와도 맞춰 봤다
+- `/line-stack:setup-line-stack` 점검만: check-env 13/13 PASS, `.env` 무시됨, MCP 두 개 Connected, 모델 rule은 이미 있음. 파일 변경 없음
+
+남은 것: 새 세션(`examples/hello-bot/`)에서 사용자가 `/line-stack:line-mode 봇에 menu 명령 추가해줘. menu를 보내면 퀵 리플라이 버튼이 뜨고, 버튼을 누르면 봇이 답해.`를 직접 입력해 완료 기준을 확인한다.
 
 ### Phase 8. 직접 써 보며 다듬기
 
@@ -644,6 +667,7 @@ verify-bot 재생성 (새 세션, line-stack 플러그인만 켠 상태)
 7. `verify-bot`을 봇 저장소에 커밋할 것인가. 머신 전용이라 팀 저장소에서는 충돌할 수 있다. `features/`만 공유하고 `SKILL.md`·`profile.md`는 각자 생성하는 방식도 후보 (Phase 5에서 결정)
 8. LINE 앱 업데이트 뒤에도 리소스 id가 유지되는가 (Phase 8 동안 관찰)
 9. 한국어가 아닌 LINE UI의 화면 라벨. v1 템플릿은 한국어 라벨만 쓴다 (Phase 9 공개 전에 결정)
+10. 손으로 더한 `features/` 파일과 재생성. 생성기는 `text`와 `richmenu-postback` 기능만 만들고, `render --force`는 폴더를 통째로 바꾼다. 퀵 리플라이처럼 손으로 더한 기능 파일은 재생성 뒤 다시 넣어야 한다(플레이북에 적어 둠). 생성기가 버튼 기능을 직접 만들지, 손으로 쓴 파일을 보존할지 Phase 8에서 정한다
 
 ---
 
@@ -658,7 +682,7 @@ verify-bot 재생성 (새 세션, line-stack 플러그인만 켠 상태)
 - [x] Phase 4. 실기기 검증 수동 실행
 - [x] Phase 5. `create-line-verification-skill` → `verify-bot` (5.4의 에뮬레이터·iOS 상태만 미확인)
 - [x] Phase 6. 저장소 만들기 (원본 포크)
-- [ ] Phase 7. LINE 층 작성
+- [ ] Phase 7. LINE 층 작성 — 완료 기준 확인(새 세션에서 menu 요청)만 남음
 - [ ] Phase 8. 직접 써 보며 다듬기
 - [ ] Phase 9. 공개
 
