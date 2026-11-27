@@ -1,6 +1,6 @@
 # rich menu ping
 
-The devtest chat has the default rich menu `hello-bot-ping` (chat bar text `Menu`) with one area covering the whole menu. Tapping it sends postback `action=ping`, shows the user's own bubble `ping` (displayText), and the bot replies `pong <ISO time>`.
+The devtest chat shows the default rich menu `hello-bot-ping` (one area covering the whole 2500x843 menu, chat bar text `Menu`). Tapping it sends postback `action=ping`, shows the user's own bubble `ping` (displayText), and the bot replies `pong <ISO time>`.
 
 ## Sub-features
 

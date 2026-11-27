@@ -526,7 +526,7 @@ line-stack/
 
 **완료 기준**: line-stack 플러그인만 설치한 상태에서 `/line-stack:poteto-mode`가 원본처럼 동작하고, `/line-stack:create-line-verification-skill`로 다시 만든 `verify-bot`이 통과한다.
 
-**Phase 6 결과 (2026-11-27, verify-bot 재생성만 남음)**
+**Phase 6 결과 (2026-11-27, 완료)**
 
 새 저장소를 따로 만들지 않고 이 저장소를 변환했다(계획과 PoC 이력 유지). GitHub 원격은 Phase 9에 만든다. 이후 PoC 경로는 `examples/hello-bot/`이다.
 
@@ -544,11 +544,11 @@ line-stack/
 - 생성 스크립트가 모노레포 밖에서 도는가: Windows 수정 후 동작
 - 원본 `.sh` 스크립트가 Windows에서 도는가: bash 스크립트 2개는 동작. `statechart`는 Node 22.18 이상이 필요해 이 PC(22.12)에서는 실행이 거부됐고, `watch-pr`는 Bun이 없어 돌려 보지 못했다
 
-남은 것 (새 세션에서)
-1. Claude Code를 다시 시작한다 (line-stack 플러그인 로드). 폰을 연결하고 잠금을 푼다
-2. `/line-stack:create-line-verification-skill 대상은 examples/hello-bot/이야. 이미 있는 verify-bot은 옆으로 옮기고 처음부터 다시 만들어 증명까지 해줘`를 입력한다
-3. 통과하면 Phase 6을 완료로 표시한다
-4. 옛 `line-stack-poc/` 폴더(git이 무시하는 `node_modules`, `.agents`만 남음)를 지운다
+verify-bot 재생성 (새 세션, line-stack 플러그인만 켠 상태)
+- `/line-stack:create-line-verification-skill`로 `examples/hello-bot/`의 verify-bot을 처음부터 다시 만들고 실기기로 증명했다. 증거 `artifacts/20261127-015706-hello`(화면 = 로그 `reply`, ok). 경로는 `hello-bot/`으로 바뀌었고 리소스 id·좌표는 그대로다
+- 재생성 후 verify-bot 단위 테스트 32/32, 봇 `npm test` 33/33 통과
+- **`help` 기능이 빠졌다.** 생성 에이전트가 "응답에 시각이 없어 이번 응답을 옛 응답과 구분할 수 없다(봇 계약)"며 `features/help.md`를 만들지 않고 profile에 "Unmapped: help"로 남겼다. 5.5에서 드러난 판정 규칙 문제가 실제로 재현된 것이고 Phase 7에서 정한다
+- 옛 `line-stack-poc/`는 안이 비었다. 빈 폴더는 실행 중인 세션이 잡고 있어 Claude Code를 다시 시작한 뒤 지운다
 
 ### Phase 7. LINE 층 작성
 
@@ -657,7 +657,7 @@ line-stack/
 - [x] Phase 3. 도구 연결
 - [x] Phase 4. 실기기 검증 수동 실행
 - [x] Phase 5. `create-line-verification-skill` → `verify-bot` (5.4의 에뮬레이터·iOS 상태만 미확인)
-- [ ] Phase 6. 저장소 만들기 (원본 포크) — verify-bot 재생성만 남음
+- [x] Phase 6. 저장소 만들기 (원본 포크)
 - [ ] Phase 7. LINE 층 작성
 - [ ] Phase 8. 직접 써 보며 다듬기
 - [ ] Phase 9. 공개

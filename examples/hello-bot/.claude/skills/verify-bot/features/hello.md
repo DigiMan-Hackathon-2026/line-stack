@@ -1,11 +1,11 @@
 # hello reply
 
-When a user sends `hello` in the devtest chat, the bot replies `Hello from bot! <ISO time>` (the time the event was received). Matching ignores case and surrounding spaces; any other text gets no reply.
+When a user sends `hello` in the devtest chat, the bot replies `Hello from bot! <ISO time>` (the time the event was received). Matching ignores case and surrounding spaces. Other text gets no reply, except `help` (unmapped, see profile notes).
 
 ## Sub-features
 
 - `hello-reply` replies with the greeting and the time the event was received.
-- `hello-ignore` sends nothing for other text.
+- `hello-ignore` sends nothing for text other than `hello` and `help`.
 
 ## How to get to it (user POV)
 
