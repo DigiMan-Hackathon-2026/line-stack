@@ -11,6 +11,7 @@ export const MENU_MESSAGE: messagingApi.TextMessage = {
         type: "action",
         action: { type: "postback", label: "ping", data: "action=ping", displayText: "ping" },
       },
+      { type: "action", action: { type: "message", label: "time", text: "time" } },
     ],
   },
 };

@@ -22,14 +22,14 @@ describe("decideReply", () => {
   it("replies to help with the command list", () => {
     expect(decideReply(messageEvent("help"), NOW)).toEqual({
       type: "text",
-      text: "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
+      text: "Commands: hello (greeting with the time), help (this list), time (current time, KST). Tap the rich menu to get pong.",
     });
   });
 
   it("ignores case and surrounding whitespace for help", () => {
     expect(decideReply(messageEvent(" HELP  "), NOW)).toEqual({
       type: "text",
-      text: "Commands: hello (greeting with the time), help (this list). Tap the rich menu to get pong.",
+      text: "Commands: hello (greeting with the time), help (this list), time (current time, KST). Tap the rich menu to get pong.",
     });
   });
 
@@ -41,7 +41,25 @@ describe("decideReply", () => {
     expect(decideReply(messageEvent("hello there"), NOW)).toBeNull();
   });
 
-  it("replies to menu with hello, help and ping quick reply buttons", () => {
+  it("replies to time with the current Korea time", () => {
+    expect(decideReply(messageEvent("time"), NOW)).toEqual({
+      type: "text",
+      text: "Time (KST): 2026-11-27 10:02:03",
+    });
+  });
+
+  it("ignores case and surrounding whitespace for time", () => {
+    expect(decideReply(messageEvent(" TIME "), NOW)).toEqual({
+      type: "text",
+      text: "Time (KST): 2026-11-27 10:02:03",
+    });
+  });
+
+  it("does not reply to text that only contains time", () => {
+    expect(decideReply(messageEvent("time please"), NOW)).toBeNull();
+  });
+
+  it("replies to menu with hello, help, ping and time quick reply buttons", () => {
     expect(decideReply(messageEvent("menu"), NOW)).toEqual(MENU_MESSAGE);
   });
 
