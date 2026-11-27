@@ -442,6 +442,18 @@ claude mcp list   # 두 서버 모두 Connected 확인
 | `profile.md`와 다른 기기나 OS | 분기하지 않고 멈춘 뒤 "`create-line-verification-skill` 재실행" 안내 |
 | 에뮬레이터나 iOS만 연결 | 생성기가 "아직 지원 안 함"으로 멈춤 |
 
+**5.4 결과 (2026-11-27, 4/5 실제 확인)**
+
+스크립트 수준에서 확인했다(종료 코드와 출력). 각 종료 코드에서 에이전트가 할 일은 생성된 `SKILL.md`의 Doctor 표에 적혀 있다.
+
+| 상태 | 재현 방법 | 결과 |
+|---|---|---|
+| cloudflared 없음, `.env` 없음, 토큰 무효 | 임시 봇 폴더, PATH에서 cloudflared 제거, 가짜 토큰 (실제 `.env`는 건드리지 않음) | 통과. `check-env`가 항목마다 FAIL과 `fix:` 안내(winget 명령, 콘솔 위치, "값을 채팅에 붙여 넣지 말 것", 토큰 재발급)를 보이고 exit 1. 실제 봇 폴더에서 다시 돌리면 exit 0 |
+| 폰 잠김 | Launch 후 `adb shell input keyevent 223`로 화면을 끔 | 통과. Doctor `HUMAN screen  phone is locked: unlock it`, exit 10 |
+| 기기 빠짐 (일시) | USB를 실제로 뽑음 | 통과. Doctor `HUMAN device  no device connected (connect SM-S931N by USB)`, exit 10. 가짜 웹훅(Drive ②)은 hello·ping 모두 200 응답과 로그 기록 |
+| `profile.md`와 다른 기기나 OS | 기기 id 또는 OS만 바꾼 spec으로 임시 사본을 render | 통과. 다른 기기: `REGEN device`, 다른 OS: `REGEN profile platform`, 둘 다 exit 20 |
+| 에뮬레이터나 iOS만 연결 | 재현 못 함 (이 PC에 에뮬레이터가 없음) | **미확인**. 판정 로직(`emulator-` 시리얼, `ro.kernel.qemu`, exit 30)은 단위 테스트로만 확인했다. iOS는 adb에 보이지 않아 `SKILL.md`가 `mobile_list_available_devices`로 확인하라고 안내한다. Phase 9 또는 에뮬레이터를 쓸 때 확인한다 |
+
 **5.5 연결**
 
 - `line-stack-poc/CLAUDE.md`에 추가: "봇 응답 로직을 수정하면 완료 보고 전에 verify-bot을 실행한다."
